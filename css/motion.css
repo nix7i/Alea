@@ -1,0 +1,26 @@
+/* ================= MOTION + PERF PASS ================= */
+@keyframes idle{0%,100%{translate:0 0;rotate:var(--a,0deg)}50%{translate:0 -3px;rotate:calc(var(--a,0deg) + 1.5deg)}}
+@keyframes land{0%{scale:1.45;opacity:0;transform:rotate(-180deg)}35%{opacity:1}100%{scale:1;opacity:1;transform:rotate(0)}}
+@keyframes cardin{0%{scale:.9}100%{scale:1.04}}
+@keyframes rise{from{transform:translateY(18px);opacity:0}}
+@keyframes drop{from{transform:translateY(-15px);opacity:0}}
+@keyframes warp{0%{scale:1;rotate:0deg}40%{scale:1.12;rotate:2deg}100%{scale:1;rotate:0deg}}
+.dice-row .die.land{animation:land .5s var(--spring) var(--ld,0ms) backwards,idle 4.2s ease-in-out var(--idle-d,0ms) infinite}
+.enter{animation:rise .45s var(--spring) calc(var(--i,0)*40ms) backwards}
+.top.enter,.gbar.enter{animation-name:drop}
+#bg{transition:opacity .25s ease}
+
+/* turn spotlight */
+.pcard{transition:scale .3s var(--spring),opacity .3s,background-color .6s,border-color .2s}
+.pcard.turn{scale:1.03;background:var(--tint-hi);z-index:1}
+.pcard.wait{opacity:.75;scale:.98}
+/* celebration */
+.ring{position:absolute;width:70px;height:70px;margin:-35px;border-radius:50%;border:4px solid #ffd35a;box-shadow:0 0 24px rgba(255,200,60,.7)}
+.conf{position:fixed;z-index:40;pointer-events:none;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+/* sliding segmented pill */
+.seg{position:relative}
+.seg::before{content:"";position:absolute;top:5px;bottom:5px;left:0;width:var(--w,0);transform:translateX(var(--x,0));background:var(--accent);border-radius:10px;pointer-events:none}
+.seg:not(.on)::before{opacity:0}
+.seg.ready::before{transition:transform .25s cubic-bezier(.2,.8,.2,1),width .25s cubic-bezier(.2,.8,.2,1)}
+.seg button{position:relative;z-index:1}
+.seg button[aria-checked="true"]{background:transparent}

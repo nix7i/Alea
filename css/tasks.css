@@ -1,0 +1,36 @@
+/* ---- coins, tasks, achievements ---- */
+.coin{display:inline-block;width:1em;height:1em;border-radius:50%;vertical-align:-.15em;margin-right:5px;flex:none;
+  background:radial-gradient(circle at 35% 30%,#fff3b0 0 16%,#f5b82e 46%,#c98512 100%);box-shadow:inset 0 0 0 .1em #a8690a,0 1px 0 rgba(0,0,0,.4)}
+.coin-pill{display:inline-flex;align-items:center;font-size:.95rem}.coin-pill b{font-variant-numeric:tabular-nums}
+.tasklist{display:flex;flex-direction:column;gap:12px}
+.reset-in{color:var(--muted);font-size:.85rem;text-align:center}
+.task{display:grid;grid-template-columns:1fr auto;gap:8px 12px;align-items:center;padding:14px;border-radius:16px;background:var(--panel);border:2px solid var(--line)}
+.task>b{font-weight:700;line-height:1.25}
+.task .bar{grid-column:1/-1;height:8px}
+.task .t-foot{grid-column:1/-1;display:flex;justify-content:space-between;color:var(--muted);font-size:.82rem;margin-top:-2px}
+.task .side{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.reward{font-weight:800;color:var(--accent);display:inline-flex;align-items:center}
+.task.done{border-color:var(--accent);box-shadow:0 0 18px rgba(245,184,46,.25)}
+.task.claimed{opacity:.55}.task.claimed .bar i{background:#4fc17b}
+.task .check{color:#4fc17b;font-weight:800;font-size:.85rem}
+.task.bonus{border-style:dashed}
+.ach-sum{display:grid;gap:8px;padding:14px;border-radius:16px;background:var(--panel);border:2px solid var(--line)}
+.ach-sum b{color:var(--accent);font-size:1.2rem}
+.afilter{display:flex;gap:6px;padding:5px;border-radius:14px;background:var(--bg);border:2px solid var(--line)}
+.afilter button{flex:1;min-height:36px;border:0;border-radius:10px;background:none;color:var(--muted);font:700 .8rem var(--font-body)}
+.afilter button.on{background:var(--accent);color:#2a1c00}
+.ach-cat{border-radius:16px;background:var(--panel);border:2px solid var(--line);overflow:hidden}
+.ach-cat summary{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;font-weight:800;cursor:pointer;list-style:none}
+.ach-cat summary::-webkit-details-marker{display:none}
+.ach-cat summary em{font-style:normal;color:var(--muted);font-size:.85rem}
+.ach-cat[open] summary{border-bottom:1px solid rgba(255,255,255,.08)}
+.acv{--tc:#6fd68b;display:grid;gap:4px;padding:11px 16px 11px 13px;border-left:4px solid var(--tc);border-bottom:1px solid rgba(255,255,255,.06);opacity:.6}
+.acv:last-child{border-bottom:0}
+.acv.got{opacity:1}.acv.got .acv-h b{color:var(--accent)}
+.acv .acv-h{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.acv .tier{font-size:.74rem;font-weight:800;color:var(--tc);white-space:nowrap;display:inline-flex;align-items:center}
+.acv .acv-d{color:var(--muted);font-size:.9rem}.acv small{color:var(--muted);font-size:.78rem}
+.acv .bar{height:5px}
+.tier-m{--tc:#5cb5ff}.tier-h{--tc:#c78bff}.tier-x{--tc:#ff6b5c}
+.tab .ti{position:relative}
+.tab.badge .ti::after{content:'';position:absolute;top:-1px;right:-3px;width:10px;height:10px;border-radius:50%;background:#ff5a4d;box-shadow:0 0 0 2px rgba(12,14,30,.95)}

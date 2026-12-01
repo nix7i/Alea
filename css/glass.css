@@ -1,0 +1,41 @@
+/* ================= SMOKED GLASS + ATMOSPHERE PASS ================= */
+:root{--tint:rgba(12,14,28,.68);--tint-hi:rgba(34,38,70,.78);--panel:var(--tint);--panel-2:var(--tint-hi);--line:rgba(255,255,255,.13)}
+:root[data-bgt="circles05"]{--tint:rgba(19,13,37,.68);--tint-hi:rgba(31,21,50,.78);--bg:rgb(13,11,28)}
+:root[data-bgt="circles06"]{--tint:rgba(30,24,55,.68);--tint-hi:rgba(46,37,75,.78);--bg:rgb(19,17,38)}
+:root[data-bgt="kaleido03"]{--tint:rgba(40,48,55,.68);--tint-hi:rgba(60,70,76,.78);--bg:rgb(25,30,38)}
+:root[data-bgt="lines01"]{--tint:rgba(26,23,48,.68);--tint-hi:rgba(41,35,65,.78);--bg:rgb(17,16,34)}
+:root[data-bgt="sea02"]{--tint:rgba(41,48,55,.68);--tint-hi:rgba(60,70,76,.78);--bg:rgb(25,30,39)}
+:root[data-bgt="sea03"]{--tint:rgba(48,38,50,.68);--tint-hi:rgba(70,56,68,.78);--bg:rgb(29,24,36)}
+:root[data-bgt="squares01"]{--tint:rgba(29,51,60,.68);--tint-hi:rgba(45,73,83,.78);--bg:rgb(19,31,41)}
+:root[data-bgt="tiles01"]{--tint:rgba(13,30,60,.68);--tint-hi:rgba(22,45,82,.78);--bg:rgb(10,20,41)}
+:root[data-bgt="tiles05"]{--tint:rgba(41,28,37,.68);--tint-hi:rgba(60,43,51,.78);--bg:rgb(25,19,29)}
+:root[data-bgt="fx-main"]{--tint:rgba(27,18,40,.68);--tint-hi:rgba(42,28,58,.78);--bg:rgb(17,12,28)}
+:root[data-bgt="fx-shop"]{--tint:rgba(14,36,40,.68);--tint-hi:rgba(22,54,60,.78);--bg:rgb(10,24,28)}
+:root[data-bgt="fx-arcana"]{--tint:rgba(32,20,52,.68);--tint-hi:rgba(48,32,74,.78);--bg:rgb(20,12,36)}
+:root[data-bgt="fx-celestial"]{--tint:rgba(13,28,58,.68);--tint-hi:rgba(22,44,82,.78);--bg:rgb(10,19,40)}
+:root[data-bgt="fx-boss"]{--tint:rgba(46,18,22,.68);--tint-hi:rgba(68,28,32,.78);--bg:rgb(30,12,16)}
+:root[data-bgt="weird03"]{--tint:rgba(27,23,48,.68);--tint-hi:rgba(41,35,66,.78);--bg:rgb(17,16,34)}
+#bg::after{background:color-mix(in srgb,var(--bg) 58%,transparent)}
+:root[data-bgt^="fx-"] #bg::after{background:color-mix(in srgb,var(--bg) 40%,transparent)}
+.panel,.pcard,.mode-card,.sheet{-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.panel,.pcard,.mode-card,.btn:not(.primary){transition:background-color .6s,border-color .2s,transform .08s ease}
+.panel,.pcard,.mode-card,.sheet,details.rules{border:1px solid rgba(255,255,255,.09);box-shadow:inset 0 1px 0 rgba(255,255,255,.15),0 8px 24px rgba(0,0,0,.4)}
+.pcard.turn{border-color:var(--accent);box-shadow:inset 0 1px 0 rgba(255,255,255,.15),0 8px 24px rgba(0,0,0,.4),0 0 0 2px rgba(255,182,39,.3)}
+.pcard.lead{border-color:var(--good)}
+.btn:not(.primary):not(.ghost){border:1px solid rgba(255,255,255,.12);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 4px 14px rgba(0,0,0,.3)}
+.btn.ghost{background:rgba(0,0,0,.18)}
+.btn.primary{box-shadow:inset 0 -3px 0 rgba(0,0,0,.2),0 6px 20px rgba(255,182,39,.35)}
+.seg,input[type=text],select,.stat-tile,.hist li{background:rgba(0,0,0,.28)}
+.chips span{background:rgba(0,0,0,.3)}
+.bar{background:rgba(0,0,0,.35)}
+/* framed table: tinted glass, dice roll over the live background */
+.table{background:linear-gradient(180deg,rgba(32,110,88,.22),rgba(10,28,22,.55) 70%);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+  border:1px solid rgba(110,230,185,.22);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.15),inset 0 0 44px rgba(0,0,0,.35),0 8px 24px rgba(0,0,0,.4),0 0 26px rgba(60,200,150,.1)}
+/* atmosphere layer: scanlines + vignette + faint centre glow over everything */
+body::after{background:repeating-linear-gradient(to bottom,rgba(0,0,0,.05) 0 1px,transparent 1px 3px),
+  radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.55) 100%),
+  radial-gradient(ellipse 70% 45% at 50% 32%,rgba(255,214,150,.06),transparent 70%)}
+/* Alea wordmark */
+.logo{font-size:clamp(84px,calc(27*var(--u)),170px);color:var(--accent);letter-spacing:.02em;text-shadow:0 6px 0 rgba(0,0,0,.35)}
+.motto{color:var(--muted);font-size:1.1rem;margin-top:-16px}

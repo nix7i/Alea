@@ -1,0 +1,197 @@
+/* LAYOUT: one centred column (max 760px). Screens swap in place:
+   menu -> mode picker -> game options -> game. The game screen stacks a scoreboard,
+   a felt "table" panel holding the dice, a status line, two big buttons and an event log.
+   LOOK: this game commits to one look (ink-indigo room, green felt, ivory dice, saffron accent). */
+:root{
+  --bg:#1a1e3a; --panel:#242a55; --panel-2:#2f3669; --line:#424a88;
+  --fg:#f5efe2; --muted:#aab0da;
+  --accent:#ffb627; --accent-ink:#2a1c00;
+  --good:#52d6a4; --bad:#ff6b6b; --hot:#ff8f45;
+  --felt:#17493f; --felt-edge:#0e312a;
+  --font-display:'Bungee','Impact','Arial Black',sans-serif;
+  --font-body:'Outfit',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --die:clamp(38px,calc(11*var(--u)),70px);
+  --die-bg:#fbf5e6; --pip:#1d2144; --pip-one:#d6453d;
+  color-scheme:dark;
+}
+/* Dice colour themes (chosen in Settings) */
+:root[data-dice="cherry"]{--die-bg:#d6453d;--pip:#fff7e8;--pip-one:#fff7e8}
+:root[data-dice="ocean"]{--die-bg:#3f7fd9;--pip:#f4f9ff;--pip-one:#ffd166}
+
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--font-body);font-size:16px;line-height:1.4;
+  padding-block:max(12px,env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-bottom,0px));height:calc(100*var(--uh));height:100dvh;overflow:hidden;overscroll-behavior:none;
+  -webkit-tap-highlight-color:transparent;touch-action:manipulation;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;display:flex;flex-direction:column;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.shell{max-width:776px;margin:0 auto}
+html{overflow:hidden;overscroll-behavior:none}
+/* ---- Phone frame: on wide (desktop) windows the whole game is a centred phone-sized column ---- */
+:root{--fh:100dvh;--u:1vw;--uh:1dvh}
+@media (min-width:560px){
+  :root{--fh:clamp(560px,calc(100dvh - 24px),900px);--u:calc(clamp(360px,calc(var(--fh)*.5),430px)/100);--uh:calc(var(--fh)/100)}
+  html{display:grid;place-items:center;min-height:100dvh;background:radial-gradient(90% 70% at 50% 40%,#171a3a 0%,#07081a 70%)}
+  body{width:clamp(360px,calc(var(--fh)*.5),430px);height:var(--fh);border-radius:30px;border:3px solid #2b2f5c;
+       box-shadow:0 0 0 6px #0b0c1f,0 30px 80px rgba(0,0,0,.65);transform:translateZ(0);/* makes every fixed layer live inside the frame */}
+}
+input,textarea{-webkit-user-select:text;user-select:text}          /* only the name box allows selecting text */
+img,svg,.die{-webkit-user-drag:none;user-drag:none}
+/* The shell fills the window. Play screens are scaled to fit (see fitScreens); long screens (settings, stats, credits) scroll inside it with the bar hidden. */
+.shell{flex:1 1 0;min-height:0;width:100%;overflow-x:hidden;overflow-y:auto;scrollbar-width:none;-ms-overflow-style:none}
+.shell::-webkit-scrollbar{display:none}
+.shell{padding:6px 8px 0;margin-inline:-8px;width:calc(100% + 16px);box-sizing:border-box}   /* breathing room so glows and the scaled turn card are not cut at the screen edge */
+.shell.lock{overflow:hidden}                /* a fit screen is showing: nothing may scroll, even by touch or wheel */
+.screen.fit{transform-origin:top left;transform:scale(var(--z,1));width:calc(100%/var(--z,1))}
+.screen{display:flex;flex-direction:column;gap:20px}
+h1,h2,h3,p{margin:0}
+:focus-visible{outline:3px solid var(--fg);outline-offset:3px}
+
+/* ---------- Background layer (animated GIF tiles, dimmed so the UI stays readable) ---------- */
+#bg{position:fixed;inset:0;z-index:0;background-size:cover;background-repeat:no-repeat;background-position:center;image-rendering:pixelated;pointer-events:none;overflow:hidden}
+#bg canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;display:block}
+#bg::after{content:"";position:absolute;inset:0;background:rgba(26,30,58,.72);background:color-mix(in srgb,var(--bg) 72%,transparent)}
+.shell{position:relative;z-index:1}
+.ico{width:1.25em;height:1.25em;fill:currentColor;flex:none}
+.win-icon{display:flex;justify-content:center;color:var(--accent)}
+.win-icon .ico{width:64px;height:64px}
+.credits{color:var(--muted);font-size:.82rem;line-height:1.5}
+.credits-list h3{margin:.9rem 0 .2rem;font-size:.95rem}.credits-list h3:first-child{margin-top:0}.credits-list p{margin:.15rem 0;color:var(--muted);font-size:.9rem;line-height:1.45}.credits-list b{color:var(--fg)}
+.btn:disabled{opacity:.55;cursor:not-allowed}.btn .soon{margin-left:.5rem;font-size:.68rem;letter-spacing:.06em;text-transform:uppercase;opacity:.8}
+.credits b{color:var(--fg)}
+input[type=range]{width:100%;accent-color:var(--accent);height:32px;margin:0}
+select{font:600 1rem var(--font-body);min-height:48px;padding:0 12px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--fg);width:100%}
+
+/* ---------- Buttons ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.55em;font:700 1rem/1 var(--font-body);padding:15px 20px;border-radius:14px;border:2px solid var(--line);
+  background:var(--panel);color:var(--fg);cursor:pointer;min-height:52px;transition:transform .08s,background .15s}
+.btn:hover:not(:disabled){background:var(--panel-2)}
+.btn:active:not(:disabled){transform:translateY(1px)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.primary:hover:not(:disabled){background:#ffc84f}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn.ghost{background:transparent}
+.btn.small{min-height:40px;padding:10px 14px;font-size:.9rem}
+.btn.big{min-height:64px;font-size:1.15rem}
+
+/* ---------- Dice ---------- */
+.die{width:var(--die);height:var(--die);border-radius:18%;background:var(--die-bg);border:0;padding:calc(var(--die)*.13);
+  display:grid;grid-template-rows:repeat(3,1fr);grid-template-columns:repeat(3,1fr);flex:none;cursor:default;
+  box-shadow:inset 0 -4px 0 rgba(0,0,0,.16),0 4px 0 rgba(0,0,0,.35);transition:transform .12s,opacity .15s}
+.die i{background:var(--pip);border-radius:50%;width:80%;height:80%;place-self:center}
+.die[data-v="1"] i{background:var(--pip-one);width:100%;height:100%}
+.die.mini{--die:30px;box-shadow:inset 0 -2px 0 rgba(0,0,0,.16),0 2px 0 rgba(0,0,0,.35)}
+.die.ghost{background:transparent;box-shadow:inset 0 0 0 2px rgba(255,255,255,.18);opacity:.8}
+.die.sel{transform:translateY(-10px);box-shadow:0 0 0 4px var(--accent),0 8px 0 rgba(0,0,0,.35)}
+.die.cand{box-shadow:0 0 0 3px rgba(82,214,164,.55),0 4px 0 rgba(0,0,0,.35)}
+.die.use{box-shadow:0 0 0 4px var(--good),0 4px 0 rgba(0,0,0,.35)}
+.die.dead{opacity:.42}
+.die.bust{box-shadow:0 0 0 4px var(--bad),0 4px 0 rgba(0,0,0,.35);filter:saturate(.5)}
+.die.hotdie{outline:3px solid var(--hot);outline-offset:3px}
+.die.tap{cursor:pointer}
+.die.rolling{animation:tumble .3s linear infinite}
+.die.rolling:nth-child(2n){animation-delay:-.1s}
+.die.rolling:nth-child(3n){animation-delay:-.2s}
+@keyframes tumble{0%{transform:rotate(0) translateY(0)}25%{transform:rotate(-16deg) translateY(-10px)}
+  50%{transform:rotate(10deg) translateY(0)}75%{transform:rotate(18deg) translateY(-7px)}100%{transform:rotate(0) translateY(0)}}
+:root[data-motion="off"] .die.rolling{animation:none}
+
+/* ---------- Menu ---------- */
+.menu{min-height:calc(var(--fh) - 24px);display:flex;flex-direction:column;justify-content:center;gap:28px;padding-block:20px}
+.menu-dice{display:flex;gap:14px;flex-wrap:wrap}
+.menu-dice .die{--die:clamp(46px,calc(11*var(--u)),64px)}
+.logo{font:400 clamp(46px,calc(13*var(--u)),96px)/.92 var(--font-display);text-transform:uppercase;letter-spacing:.01em}
+.logo span{color:var(--accent);display:block}
+.menu-buttons{display:flex;flex-direction:column;gap:12px;max-width:360px}
+.menu-foot{color:var(--muted);font-size:.9rem}
+
+/* ---------- Page headers, mode cards ---------- */
+.top{display:flex;align-items:center;gap:14px}
+.top h2{font:400 1.6rem/1.1 var(--font-display);text-transform:uppercase}
+.sub{color:var(--muted)}
+.modes{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.mode-card{text-align:left;background:var(--panel);border:2px solid var(--line);border-radius:20px;padding:20px;color:inherit;
+  cursor:pointer;display:flex;flex-direction:column;gap:12px;font:inherit}
+.mode-card:hover{border-color:var(--accent)}
+.mode-card h3{font:400 2rem/1 var(--font-display)}
+.mode-card p{color:var(--muted)}
+.mode-dice{display:flex;gap:8px}
+.mode-dice .die{--die:40px}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chips span{font-size:.8rem;font-weight:600;padding:4px 10px;border-radius:99px;background:var(--bg);color:var(--muted)}
+
+/* ---------- Options / settings ---------- */
+.panel{background:var(--panel);border:2px solid var(--line);border-radius:20px;padding:20px;display:flex;flex-direction:column;gap:20px}
+.field{display:flex;flex-direction:column;gap:8px}
+.label{font-weight:700;font-size:.78rem;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.seg{display:flex;gap:6px;background:var(--bg);padding:5px;border-radius:14px;border:2px solid var(--line)}
+.seg button{flex:1;min-height:44px;border:0;border-radius:10px;background:transparent;color:var(--fg);font:600 1rem var(--font-body);cursor:pointer;padding:0 6px}
+.seg button[aria-checked="true"]{background:var(--accent);color:var(--accent-ink)}
+.help{color:var(--muted);font-size:.9rem;min-height:1.3em}
+input[type=text]{font:600 1rem var(--font-body);min-height:48px;padding:0 14px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--fg);width:100%}
+.dice-preview{display:flex;gap:10px}
+.dice-preview .die{--die:40px}
+details.rules{background:var(--panel);border:2px solid var(--line);border-radius:16px;padding:14px 18px}
+details.rules summary{cursor:pointer;font-weight:700}
+
+/* ---------- Game screen ---------- */
+.gbar{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.gbar h2{font:400 1.4rem/1 var(--font-display)}
+.board{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}
+.pcard{background:var(--panel);border:2px solid var(--line);border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.pcard.turn{border-color:var(--accent);box-shadow:0 0 0 2px rgba(255,182,39,.25)}
+.pcard.lead{border-color:var(--good)}
+.pname{font-weight:700;display:flex;justify-content:space-between;gap:6px;align-items:baseline;overflow-wrap:anywhere}
+.plevel{font-size:.72rem;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.pscore{font:400 1.7rem/1.1 var(--font-display);font-variant-numeric:tabular-nums}
+.bar{height:6px;border-radius:9px;background:var(--bg);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent);border-radius:9px}
+.ptag{font-size:.8rem;color:var(--muted)}
+.table{background:radial-gradient(120% 140% at 50% 0%,#1f6254 0%,var(--felt) 62%);border:3px solid var(--felt-edge);border-radius:24px;
+  padding:18px;display:flex;flex-direction:column;gap:18px}
+.table-top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.stat .k{display:block;font-size:.72rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#bfe3d6}
+.stat .v{font:400 2.4rem/1 var(--font-display);font-variant-numeric:tabular-nums}
+.pills{display:flex;gap:8px;flex-wrap:wrap}
+.pill{font-size:.8rem;font-weight:700;padding:5px 11px;border-radius:99px;background:rgba(0,0,0,.28)}
+.pill.hot{background:var(--hot);color:#2d1200}
+.pill.info{background:rgba(255,255,255,.14)}
+.dice-row{display:flex;gap:calc(var(--die)*.15);justify-content:center;flex-wrap:wrap;min-height:calc(var(--die) + 18px);align-items:center;padding-top:12px}
+.dice-row.pig{--die:clamp(96px,calc(30*var(--u)),132px)}
+.held-wrap{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-height:34px}
+.held-wrap .k{font-size:.72rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#bfe3d6}
+.held-row{display:flex;gap:6px;flex-wrap:wrap}
+.held-empty{color:#9fc7ba;font-size:.85rem}
+[data-mode="pig"] .held-wrap{display:none}
+.status{font-size:1.05rem;font-weight:500;min-height:2.9em}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.actions .btn{min-height:60px;font-size:1.05rem}
+.log{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:5px;font-size:.9rem;color:var(--muted)}
+.log li.good{color:var(--good)}.log li.bad{color:var(--bad)}.log li.hot{color:var(--hot)}
+
+.names{display:flex;flex-direction:column;gap:10px}
+.stat-grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.stat-tile{background:var(--bg);border:2px solid var(--line);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat-tile .n{font:400 1.8rem/1.1 var(--font-display);font-variant-numeric:tabular-nums}
+.stat-tile .t{font-size:.78rem;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.hist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.hist li{display:flex;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:12px;background:var(--bg);font-size:.92rem}
+.hist .res{font-weight:700}.hist .res.w{color:var(--good)}.hist .res.l{color:var(--bad)}
+.hist .when{color:var(--muted);font-size:.8rem;white-space:nowrap}
+.lvl-row{display:flex;justify-content:space-between;gap:10px;font-variant-numeric:tabular-nums}
+.empty{color:var(--muted)}
+
+/* ---------- Modals ---------- */
+.modal{position:fixed;inset:0;background:rgba(10,12,30,.72);display:grid;place-items:center;z-index:20;
+  padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.sheet{background:var(--panel);border:2px solid var(--line);border-radius:22px;padding:22px;width:100%;max-width:520px;max-height:calc(88*var(--uh));overflow:auto;display:flex;flex-direction:column;gap:16px}
+.sheet h2{font:400 1.7rem/1.1 var(--font-display)}
+.sheet-actions{display:flex;gap:10px;flex-wrap:wrap}
+.sheet-actions .btn{flex:1;min-width:140px}
+.sheet table{width:100%;border-collapse:collapse;font-size:.9rem;font-variant-numeric:tabular-nums}
+.sheet th,.sheet td{padding:5px 6px;text-align:left;border-bottom:1px solid var(--line)}
+.sheet ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
+.scroll-x{overflow-x:auto}
+.ro-round{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.ro-round b{margin-right:6px}
+.ro-label{color:var(--muted);font-size:.85rem;min-width:60px}

@@ -1,0 +1,35 @@
+/* ================= ALEA RUN + TUTORIAL ================= */
+.die.goldd{--die-bg:#f2c14e}.die.loadedd{--die-bg:#b9c6ff}.die.goldd .face{background-color:#f2c14e!important}.die.loadedd .face{background-color:#b9c6ff!important}
+.top .pill{margin-left:auto}
+.run-h{margin:16px 0 6px;font:400 1.2rem var(--font-display)}
+.boss{color:var(--mult);font-weight:600}
+.shop{display:grid;gap:10px}
+.item{text-align:left;display:grid;gap:4px;padding:14px;border-radius:16px;background:var(--panel);border:1px solid rgba(255,255,255,.1);color:var(--fg);font:inherit;box-shadow:inset 0 1px 0 rgba(255,255,255,.15),0 8px 24px rgba(0,0,0,.4)}
+.item[disabled]{opacity:.55}
+.item em{color:var(--accent);font-style:normal;font-weight:700}
+.badge{font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;padding:2px 8px;border-radius:8px;width:fit-content}
+.item.k-die .badge,.chip-i.k-die{background:#f5b82e;color:#2a1c00}.item.k-relic .badge,.chip-i.k-relic{background:#009dff;color:#fff}.item.k-cursed .badge,.chip-i.k-cursed{background:#e63946;color:#fff}
+/* Gear slots: 2 die + 3 relic + 2 cursed squares in one row. Empty slots are dashed and tinted by kind, filled ones are solid with a symbol. */
+.gear{padding:10px 12px}
+.slots{display:flex;gap:6px;justify-content:center;align-items:center}
+.slot{--c:#f5b82e;--ink:#2a1c00;flex:0 1 46px;aspect-ratio:1;min-width:0;padding:0;display:grid;place-items:center;border-radius:11px;border:2px dashed var(--c);
+  background:color-mix(in srgb,var(--c) 16%,transparent);color:var(--c);font:inherit;opacity:.75}
+.slot.k-relic{--c:#009dff;--ink:#fff}.slot.k-cursed{--c:#e63946;--ink:#fff}
+.slot.gap{margin-left:8px}
+.slot.filled{border-style:solid;background:var(--c);color:var(--ink);opacity:1;box-shadow:inset 0 -3px 0 rgba(0,0,0,.25),0 3px 10px color-mix(in srgb,var(--c) 40%,transparent);cursor:pointer}
+.slot.filled.sel{outline:3px solid var(--fg);outline-offset:2px}
+.slot svg{width:66%;height:66%;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#gear-cap{text-align:center;margin-top:8px;min-height:2.6em}
+.gear-n{font:600 .85rem var(--font-body);color:var(--muted);margin-left:6px}
+/* tighter shop so the whole screen fits without scrolling */
+#screen-run{gap:10px}#screen-run .run-h{margin:4px 0 0}#screen-run .panel{padding:10px 14px}
+#screen-run .shop{gap:8px}#screen-run .item{padding:10px 12px;gap:2px;font-size:.88rem;line-height:1.3}#screen-run .item b{font-size:.98rem}
+@media (min-width:640px){#screen-run .shop{grid-template-columns:repeat(3,1fr)}}
+#tut{position:fixed;inset:0;z-index:30;display:grid;place-items:end center;padding:16px;background:rgba(4,5,18,.6)}
+#tut[hidden]{display:none}
+.tut-card{width:min(440px,100%);text-align:center;display:flex;flex-direction:column;gap:12px;align-items:center}
+.tut-card h3{font:400 1.6rem var(--font-display);margin:0}.tut-card p{margin:0;color:var(--muted)}
+.tut-dice{display:flex;gap:10px;min-height:76px;align-items:center;justify-content:center;flex-wrap:wrap}
+.tut-dice .die{--die:52px}
+.tut-dots{display:flex;gap:6px}.tut-dots i{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.25)}.tut-dots i.on{background:var(--accent);scale:1.3}
+.tut-nav{display:flex;gap:8px;width:100%}.tut-nav .btn{flex:1}

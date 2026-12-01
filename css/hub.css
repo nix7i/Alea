@@ -1,0 +1,46 @@
+/* ================= HUB: tab bar + tab animations ================= */
+#tabbar{--ti:2;position:relative;flex:none;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));margin-top:8px;padding:6px;border-radius:22px;z-index:2;
+  background:rgba(12,14,30,.86);border:1px solid rgba(255,255,255,.1);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 -6px 24px rgba(0,0,0,.35);
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+#tabbar[hidden]{display:none}
+#tabbar.enter-bar{animation:tabbar-in .5s var(--spring) backwards}
+@keyframes tabbar-in{from{translate:0 120%;opacity:0}}
+/* the sliding highlight sits under the active tab */
+#tab-ind{position:absolute;top:6px;bottom:6px;left:calc(6px + var(--ti)*(100% - 12px)/5);width:calc((100% - 12px)/5);border-radius:16px;
+  background:rgba(255,200,58,.13);border:1px solid rgba(255,200,58,.5);box-shadow:0 0 18px rgba(255,200,58,.2);transition:left .42s var(--spring)}
+.tab{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;min-height:54px;padding:6px 0 5px;border:0;border-radius:16px;
+  min-width:0;background:none;color:var(--muted);font:700 min(.66rem,calc(var(--u)*2.45))/1 var(--font-body);letter-spacing:.03em;text-transform:uppercase;transition:color .2s,transform .1s}
+.tab .tl{max-width:100%;white-space:nowrap;overflow:hidden;text-align:center}
+.tab:active{transform:scale(.92)}
+.tab .ti{display:grid;place-items:center;width:28px;height:28px;transition:transform .42s var(--spring)}
+.tab .ico{width:24px;height:24px}
+.tab.on{color:var(--accent)}
+.tab.on .ti{transform:translateY(-3px) scale(1.15)}
+.tab.pop .ti{animation:tabpop .5s var(--spring)}
+@keyframes tabpop{0%{transform:scale(.6) rotate(-16deg)}55%{transform:translateY(-6px) scale(1.35) rotate(8deg)}100%{transform:translateY(-3px) scale(1.15)}}
+/* Play is the centre button: a raised gold coin */
+.tab.play{margin-top:-14px}
+.tab.play .ti{width:44px;height:44px;border-radius:50%;background:linear-gradient(180deg,#ffd35a,#f5a50a);color:#2a1c00;box-shadow:inset 0 -3px 0 rgba(0,0,0,.25),0 6px 14px rgba(0,0,0,.45)}
+.tab.play .ico{width:28px;height:28px}
+.tab.play.on .ti{transform:translateY(-2px) scale(1.08);box-shadow:inset 0 -3px 0 rgba(0,0,0,.25),0 0 22px rgba(255,200,58,.65),0 6px 14px rgba(0,0,0,.45)}
+.tab.play .tl{color:inherit}
+/* hub screens slide in from the side the tab lies on (uses 'translate', so it never fights the fit-to-screen transform) */
+.tabslide{animation:tabslide .38s var(--spring) backwards}
+@keyframes tabslide{from{opacity:0;translate:calc(var(--dir,1)*36px) 0}}
+.tab.on:not(.play) .tl{animation:tlpop .4s var(--spring)}
+@keyframes tlpop{from{translate:0 6px;opacity:.4}}
+/* hub screen content */
+.play-card{width:100%}
+.play-card h3 small.soon{font:700 .7rem var(--font-body);letter-spacing:.08em;text-transform:uppercase;margin-left:.5rem;opacity:.8;vertical-align:middle}
+.play-card:disabled{opacity:.55;cursor:not-allowed}
+.subtabs{display:flex;gap:6px;padding:5px;border-radius:14px;background:var(--bg);border:2px solid var(--line)}
+.subtabs button{flex:1;min-height:40px;border:0;border-radius:10px;background:none;color:var(--muted);font:700 .85rem var(--font-body);transition:background-color .2s,color .2s,transform .1s}
+.subtabs button.on{background:var(--accent);color:#2a1c00}
+.subtabs button:active{transform:scale(.95)}
+.empty-state{align-items:center;text-align:center;gap:10px;padding:36px 20px}
+.empty-state .big-ico .ico{width:64px;height:64px;color:var(--accent);opacity:.9}
+.account{flex-direction:row;flex-wrap:wrap;align-items:center;gap:12px}
+.avatar{width:56px;height:56px;border-radius:16px;display:grid;place-items:center;background:var(--bg);border:2px solid var(--line);color:var(--accent);flex:none}
+.avatar .ico{width:32px;height:32px}
+.acct-text{display:flex;flex-direction:column;gap:2px;flex:1 1 140px;min-width:0}.acct-text span{color:var(--muted);font-size:.82rem;line-height:1.35}
+.acct-btns{display:flex;gap:8px;width:100%}.acct-btns .btn{flex:1}

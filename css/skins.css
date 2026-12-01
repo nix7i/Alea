@@ -1,0 +1,11 @@
+/* ================= SKINS, WILD DIE, ACHIEVEMENTS ================= */
+:root[data-dice="jade"]{--die-bg:#3fae8a;--pip:#f4fff9;--pip-one:#ffd166}
+:root[data-dice="gold"]{--die-bg:#f5b82e;--pip:#2a1c00;--pip-one:#e63946}
+:root[data-dice="onyx"]{--die-bg:#2b2f48;--pip:#f5f0e0;--pip-one:#e63946}
+.die.wildd{--die-bg:#e3b6ff}.die.wildd .face{background-color:#e3b6ff!important}
+.seg button:disabled{opacity:.45}
+.seg button[data-skin]:disabled::after{content:" \1F512"}
+.ach{display:grid;gap:2px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.08);opacity:.55}
+.ach:last-child{border:0}.ach.got{opacity:1}.ach.got b{color:var(--accent)}.ach span{color:var(--muted);font-size:.9rem}
+#toast{position:fixed;top:12px;left:50%;translate:-50% 0;z-index:40;padding:10px 16px;border-radius:14px;background:rgba(12,14,28,.92);border:1px solid var(--accent);color:var(--fg);font-weight:600;max-width:calc(92*var(--u));text-align:center}
+#toast.show{animation:rise .4s var(--spring)}

@@ -1,0 +1,30 @@
+/* ================= ALEA: gold + crimson, hero die, launch sequence ================= */
+:root{--accent:#f5b82e;--pip-one:#e63946}
+.menu{align-items:center;text-align:center}
+.menu-buttons{width:100%}
+.menu-dice{justify-content:center;margin-bottom:-6px}
+.menu-dice .die{--die:clamp(84px,calc(24*var(--u)),120px)}
+.logo{display:flex;justify-content:center;gap:.2em;font-size:clamp(64px,calc(19*var(--u)),128px);line-height:1;letter-spacing:0;color:inherit;text-shadow:none;filter:drop-shadow(0 5px 0 rgba(0,0,0,.4))}
+.logo:not(.enter){animation:none}
+.logo span{display:block;color:transparent;-webkit-background-clip:text;background-clip:text;
+  background-image:linear-gradient(100deg,#9c6d10 0%,#f5b82e 35%,#fff1b8 50%,#f5b82e 65%,#9c6d10 100%);background-size:260% 100%;
+  animation:idle 5s ease-in-out infinite,sheen 4s linear infinite}
+.logo span:nth-child(2){animation-delay:-.6s,-.3s}.logo span:nth-child(3){animation-delay:-1.2s,-.6s}.logo span:nth-child(4){animation-delay:-1.8s,-.9s}
+.motto{font-size:.95rem;font-weight:600;letter-spacing:.42em;text-transform:uppercase;margin-top:-10px;padding-left:.42em;color:var(--accent);
+  text-shadow:0 0 14px rgba(245,184,46,.45)}
+@keyframes sheen{0%{background-position:130% 0}100%{background-position:-30% 0}}
+/* The die is thrown in from beyond the top-left corner of the screen, spinning, and lands with a bounce. */
+@keyframes cast{0%{transform:translate(calc(-110*var(--u)),calc(-75*var(--uh))) rotate(-900deg) scale(2)}55%{transform:translate(0,0) rotate(24deg) scale(1.18)}
+  72%{transform:translate(0,-26px) rotate(-8deg) scale(1)}86%{transform:translate(0,0) rotate(3deg) scale(1.04)}100%{transform:none}}
+@keyframes letterin{0%{transform:translateY(-150px) rotate(-18deg) scale(.3);opacity:0}60%{transform:translateY(10px) rotate(4deg) scale(1.15);opacity:1}100%{transform:none}}
+@keyframes fadein{from{opacity:0}}
+@keyframes glide{from{transform:translateY(70px);opacity:0}}
+@keyframes thud{0%,100%{translate:0 0}25%{translate:0 5px}50%{translate:2px -2px}75%{translate:-2px 1px}}
+.shell.thud{animation:thud .25s linear}
+.intro .menu-dice .die{animation:cast .62s cubic-bezier(.3,.8,.4,1) backwards,idle 4.2s ease-in-out .62s infinite}
+.intro .logo span{animation:letterin .45s var(--spring) calc(.55s + var(--k,0)*90ms) backwards,idle 5s ease-in-out infinite,sheen 4s linear infinite}
+.intro .logo span:nth-child(1){--k:0}.intro .logo span:nth-child(2){--k:1}.intro .logo span:nth-child(3){--k:2}.intro .logo span:nth-child(4){--k:3}
+.intro .motto{animation:fadein .3s ease 1.05s backwards}
+.intro .menu-buttons{animation:glide .4s cubic-bezier(.2,.8,.2,1) 1.15s backwards}
+.intro .menu-foot{animation:fadein .3s ease 1.35s backwards}
+#screen-menu.pre .menu>*{visibility:hidden}

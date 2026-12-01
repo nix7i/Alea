@@ -1,0 +1,57 @@
+/* ================= JUICE PASS: idle float, springs, chips, foil, tally, bust ================= */
+:root{--chip:#009dff;--chip-dark:#0069ad;--chip-edge:#003a63;--mult:#ff4c40;--mult-dark:#a8221a;--mult-edge:#4a0d09;--spring:cubic-bezier(.34,1.56,.64,1)}
+@keyframes idle{0%,100%{translate:0 0;rotate:0deg}50%{translate:0 -3px;rotate:1.5deg}}
+@keyframes land{0%{scale:1.45;opacity:0}35%{opacity:1}100%{scale:1;opacity:1}}
+@keyframes pop{0%{scale:.4;opacity:0}100%{scale:1;opacity:1}}
+@keyframes foil{0%{background-position:130% 0}100%{background-position:-30% 0}}
+@keyframes shakex{0%,100%{translate:0 0}15%{translate:-9px 1px}35%{translate:8px -1px}55%{translate:-6px 0}75%{translate:4px 0}}
+@keyframes jitter{0%,100%{translate:0 0}25%{translate:-2px 1px}50%{translate:2px -1px}75%{translate:-1px -1px}}
+
+/* 1. Idle float */
+.logo{animation:idle 5s ease-in-out infinite;transform-origin:left bottom}
+.logo span{display:block;animation:idle 5s ease-in-out -1.3s infinite}
+.menu-dice .die{animation:idle 4.2s ease-in-out infinite}
+.menu-dice .die:nth-child(2){animation-delay:-.8s}.menu-dice .die:nth-child(3){animation-delay:-1.6s}
+.menu-dice .die:nth-child(4){animation-delay:-2.4s}.menu-dice .die:nth-child(5){animation-delay:-3.2s}
+.dice-row .die:not(.rolling):not(.ghost){animation:idle 4.2s ease-in-out var(--idle-d,0ms) infinite}
+.dice-row .die.land{animation:land .5s var(--spring) var(--ld,0ms) both,idle 4.2s ease-in-out var(--idle-d,0ms) infinite}
+@keyframes cardin{0%{scale:.88}100%{scale:1}}
+.pcard.turn{animation:cardin .5s var(--spring),idle 4.6s ease-in-out .5s infinite}
+.die{transition:transform .22s var(--spring),filter .2s,opacity .15s}
+
+/* tilt + lift when you pick up a die */
+.die.tap:active{transform:translateY(-8px) rotate(-6deg) scale(1.05);filter:drop-shadow(0 12px 6px rgba(0,0,0,.45))}
+@media (hover:hover){.die.tap:hover{transform:translateY(-6px) rotate(5deg);filter:drop-shadow(0 10px 6px rgba(0,0,0,.4))}}
+.die.sel{transform:translateY(-10px) rotate(-4deg);box-shadow:0 0 0 4px var(--accent),0 4px 0 rgba(0,0,0,.35);filter:drop-shadow(0 12px 6px rgba(0,0,0,.45))}
+@media (hover:hover){.die.sel.tap:hover{transform:translateY(-12px) rotate(5deg)}}
+
+/* 2. Chips + multipliers */
+.stat .v{display:inline-block;margin-top:6px;padding:.06em .42em .12em;border-radius:14px;background:var(--chip);color:#fff;
+  box-shadow:inset 0 -5px 0 var(--chip-dark),0 4px 0 var(--chip-edge);text-shadow:0 2px 0 rgba(0,0,0,.35);transform-origin:left center}
+.pill.hot{background:var(--mult);color:#fff;box-shadow:inset 0 -3px 0 var(--mult-dark),0 2px 0 var(--mult-edge);text-shadow:0 1px 0 rgba(0,0,0,.35);animation:pop .45s var(--spring)}
+.pill.hot .ico{vertical-align:-.2em}
+.tally{scale:1.15;transition:scale .3s var(--spring)}
+.tally.big{animation:jitter .09s linear infinite}
+.pscore.tally{transform-origin:left center;display:inline-block}
+
+/* foil sheen on hot numbers, gold rim on triples */
+.die{position:relative}
+.die.foil::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:.7;
+  background:linear-gradient(115deg,transparent 28%,rgba(255,120,220,.55) 42%,rgba(90,220,255,.6) 50%,rgba(255,235,120,.55) 58%,transparent 72%);
+  background-size:260% 100%;animation:foil 2.8s linear infinite}
+.die.trip{filter:drop-shadow(0 0 7px rgba(255,200,60,.85));outline:3px solid #ffd35a;outline-offset:2px}
+
+/* 3. Tally show: floating numbers, vignette, scanlines */
+.table{position:relative}
+#fx{position:absolute;inset:0;pointer-events:none;z-index:6}
+.float{position:absolute;z-index:30;font:400 1.9rem/1 var(--font-display);padding:.1em .4em .16em;border-radius:12px;color:#fff;white-space:nowrap;text-shadow:0 2px 0 rgba(0,0,0,.35)}
+.float.chip{background:var(--chip);box-shadow:inset 0 -4px 0 var(--chip-dark),0 3px 0 var(--chip-edge)}
+.float.mult{background:var(--mult);box-shadow:inset 0 -4px 0 var(--mult-dark),0 3px 0 var(--mult-edge);font-size:1.5rem}
+.shard{position:absolute;font:400 1.7rem/1 var(--font-display);color:var(--mult);text-shadow:0 2px 0 var(--mult-edge)}
+.flash{position:absolute;inset:0;border-radius:24px;background:#ff1f3d;opacity:0}
+.table.shake{animation:shakex .5s linear}
+body::after{content:"";position:fixed;inset:0;z-index:15;pointer-events:none;
+  background:repeating-linear-gradient(to bottom,rgba(0,0,0,.05) 0 1px,transparent 1px 3px),
+             radial-gradient(ellipse at center,transparent 55%,rgba(4,5,18,.55) 100%)}
+
+:root[data-motion="off"] :is(.logo,.logo span,.die,.pcard,.pill,.tally,.table){animation:none!important}

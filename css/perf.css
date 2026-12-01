@@ -1,0 +1,10 @@
+/* tactile press */
+.btn:active:not(:disabled),.mode-card:active,.seg button:active{transform:scale(.96)}
+.btn,.mode-card,.seg button{transition:transform .08s ease,background-color .15s}
+/* low-power phones: no live blur, no scanlines, same tint */
+:root:is([data-perf="low"],[data-blur="off"]) :is(.panel,.pcard,.mode-card,.sheet){-webkit-backdrop-filter:none;backdrop-filter:none;background-image:linear-gradient(rgba(0,0,0,.22),rgba(0,0,0,.22))}
+:root:is([data-perf="low"],[data-blur="off"]) .table{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(10,28,22,.8)}
+:root[data-perf="low"] body::after{background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.55) 100%)}
+:root[data-perf="low"] .die.foil::after{animation:none}
+:root[data-perf="low"] .pcard.turn{animation:cardin .5s var(--spring),idle 4.6s ease-in-out .5s infinite}
+:root[data-motion="off"] :is(.enter,#bg.warp,.tabslide){animation:none!important}
