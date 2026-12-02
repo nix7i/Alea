@@ -121,7 +121,7 @@ async function tkDoBank(id, p){
 async function tkBust(id, p, t){
   const S = G.s, lost = t.total;
   sfx('bust'); G.busy = true;
-  if(RUN && !p.isBot){ RUN.turns++; if(rHas('net') && !RUN.netUsed && lost>0){ RUN.netUsed = true; const g = Math.floor(lost*.3/50)*50; p.score += g; logPush(`Safety Net saved ${fmt(g)}`, 'good'); } }
+  if(RUN && !p.isBot) runBust(S, p, lost);
   if(!p.isBot) track('bust', {lost, over:t.endReason === 'over', first:t.rollNo === 1});
   if(!p.isBot && !RUN) recordTurn('tenk', 0, true);
   const msg = t.endReason==='over'

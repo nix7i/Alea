@@ -33,7 +33,50 @@ const FX_FRAG = {
     float seg=6.2831853/8.; a=abs(mod(a,seg)-seg*.5); p=r*vec2(cos(a),sin(a))*14.;
     float v=sin(p.x*1.3+uT*.9)+sin(p.y*1.7-uT*.7)+sin(length(p-vec2(5.,1.))*1.6-uT*1.3)+sin(p.x*p.y*.08+uT*.4);
     float k=fract(v*.55+.5); float band=floor(v*.9+uT*.15); vec3 base=mod(band,2.)<1.?uC1:uC2;
-    vec3 col=mix(uC3,base,smoothstep(.0,.35,k)*(1.-smoothstep(.75,1.,k))*.9+.1); col*=.65+.5*smoothstep(0.,.6,r); gl_FragColor=vec4(col,1.);}`
+    vec3 col=mix(uC3,base,smoothstep(.0,.35,k)*(1.-smoothstep(.75,1.,k))*.9+.1); col*=.65+.5*smoothstep(0.,.6,r); gl_FragColor=vec4(col,1.);}`  ,
+  // Sunset: a retro sun sliced by drifting gaps, over a gliding perspective grid
+  'fx-plasma': `void main(){
+    vec2 p=gl_FragCoord.xy/uRes; float asp=uRes.x/uRes.y; float hz=.42; vec3 col=mix(uC3*.6,uC1,smoothstep(hz,1.,p.y)*.9);
+    vec2 q=vec2((p.x-.5)*asp,p.y-.62); float d=length(q); float gaps=step(.0,sin(p.y*70.+uT*.8)+(.55-p.y)*3.2-.4);
+    float sun=smoothstep(.27,.26,d)*(p.y>hz?1.:0.)*mix(1.,gaps,smoothstep(.62,.3,p.y)); col=mix(col,mix(uC2,uC1,smoothstep(.9,.35,p.y)),sun);
+    if(p.y<hz){ float z=1./(hz-p.y+.02); float gx=abs(fract((p.x-.5)*asp*z*.6)-.5), gz=abs(fract(z*.35-uT*.25)-.5);
+      float line=smoothstep(.04*z,.0,min(gx,gz*1.)); col=mix(uC3*.5,uC3*.5+uC2*.55,line*smoothstep(0.,.25,hz-p.y)); }
+    gl_FragColor=vec4(col,1.);}`,
+  // Aurora: slow curtains of light hanging from the top, with a dark horizon
+  'fx-aurora': `void main(){
+    vec2 p=gl_FragCoord.xy/uRes; float t=uT*.45; float asp=uRes.x/uRes.y;
+    float w=sin(p.x*asp*3.+t)*.12+sin(p.x*asp*7.-t*1.3)*.05;
+    float band=smoothstep(.0,.5,1.-abs(p.y-.62-w)*2.6); float rays=.55+.45*sin(p.x*asp*26.+sin(p.x*asp*4.+t)*3.);
+    float a=band*rays; vec3 col=mix(uC3*.8,mix(uC1,uC2,.5+.5*sin(p.x*asp*2.+t)),a); col+=uC3*.12*smoothstep(.3,.0,p.y);
+    float star=step(.9965,fract(sin(dot(floor(gl_FragCoord.xy/2.),vec2(12.9898,78.233)))*43758.5453)); col+=star*(1.-a)*.6; gl_FragColor=vec4(col,1.);}`,
+  // Warp: points of light streaming out of the centre, in three depth layers
+  'fx-warp': `float hh(float n){return fract(sin(n*127.1)*43758.5453);}
+  void main(){
+    vec2 p=(gl_FragCoord.xy-.5*uRes)/uRes.y; float r=length(p), a=atan(p.y,p.x);
+    vec3 col=uC3*(.6+.6*smoothstep(.9,.0,r)); float sum=0.;
+    for(int i=0;i<3;i++){ float fi=float(i); float n=24.+fi*14.; float id=floor(a/6.2831853*n+.5); float ang=id/n*6.2831853;
+      float spd=.18+.12*fi; float ph=fract(hh(id+fi*31.)+uT*spd); float rad=ph*ph*1.2;
+      float da=abs(a-ang); da=min(da,6.2831853-da); float along=smoothstep(.05+.03*ph,.0,abs(r-rad)); float side=smoothstep(.035*(.3+ph),.0,da*r);
+      sum+=along*side*ph; }
+    col=mix(col,mix(uC1,uC2,r),clamp(sum*2.2,0.,1.)); gl_FragColor=vec4(col,1.);}`,
+  // Diamonds: a lattice of lozenges whose size pulses in a diagonal wave
+  'fx-diamonds': `void main(){
+    vec2 p=gl_FragCoord.xy/uRes.y*7.; vec2 g=vec2(p.x+p.y,p.x-p.y)*.7071; vec2 id=floor(g), f=fract(g)-.5;
+    float wave=.5+.5*sin(id.x*.55+id.y*.35-uT*1.4); float sz=.18+.3*wave; float d=max(abs(f.x),abs(f.y));
+    float m=smoothstep(sz+.03,sz-.03,d); vec3 tile=mix(uC1,uC2,.5+.5*sin(id.x*.4-id.y*.5+uT*.5));
+    vec3 col=mix(uC3,tile,m); col*=.82+.3*(1.-d); gl_FragColor=vec4(col,1.);}`,
+  // Lava: big slow metaballs rising and merging
+  'fx-lava': `void main(){
+    vec2 p=(gl_FragCoord.xy-.5*uRes)/uRes.y; float t=uT*.35; float f=0.;
+    for(int i=0;i<5;i++){ float fi=float(i); vec2 c=vec2(sin(t*(.7+fi*.23)+fi*2.1)*.55,sin(t*(.5+fi*.31)+fi*1.3)*.8); f+=.16/(dot(p-c,p-c)+.03); }
+    float e=smoothstep(.8,1.1,f), core=smoothstep(1.5,2.4,f); vec3 col=mix(uC3,uC1,e); col=mix(col,uC2,core); col+=uC1*.15*smoothstep(.5,1.,f)*(1.-e); gl_FragColor=vec4(col,1.);}`,
+  // Ripples: a few rings spreading out from drifting points, like rain on a pond
+  'fx-ripple': `float hr(float n){return fract(sin(n*91.3458)*47453.5453);}
+  void main(){
+    vec2 p=gl_FragCoord.xy/uRes.y; float asp=uRes.x/uRes.y; float v=0.;
+    for(int i=0;i<4;i++){ float fi=float(i); float per=5.+fi; float k=floor(uT*.5/per*3.+fi*7.); float ph=fract(uT*.5/per*3.+fi*7.);
+      vec2 c=vec2(hr(k+fi*3.)*asp,hr(k*1.7+fi*5.)); float d=length(p-c); float ring=sin((d-ph*.9)*38.)*smoothstep(.12,.0,abs(d-ph*.9))*(1.-ph); v+=ring; }
+    vec3 col=mix(uC3,mix(uC1,uC2,p.y),.55); col+=v*.9*uC2+abs(v)*.4*uC1; gl_FragColor=vec4(col,1.);}`
 };
 /* Transition: when the backdrop changes, a snapshot of the OLD one is drawn on top and "eaten" away from the centre by a ragged, glowing hole that reveals the NEW one. */
 const FX_EAT = FX_HEAD.replace(/uniform vec3 uC\d;/g, '') + `uniform sampler2D uTex;uniform float uP;
@@ -46,8 +89,12 @@ const FX_EAT = FX_HEAD.replace(/uniform vec3 uC\d;/g, '') + `uniform sampler2D u
     float R=uP*maxR; float m=smoothstep(R-.015,R+.015,edge);               // 1 = old still visible, 0 = new revealed
     float rim=smoothstep(.06,0.,abs(edge-R))*(1.-uP*.5);
     vec3 old=texture2D(uTex,uv).rgb; gl_FragColor=vec4(old*m+rim*vec3(1.,.86,.55)*.85,m);}`;
-const FX_NAMES = {'fx-checker':'Checker (shader)', 'fx-waves':'Waves (shader)', 'fx-rings':'Tunnel (shader)', 'fx-kaleido':'Kaleidoscope (shader)'};
-const FX_AUTO = {main:'fx-checker', shop:'fx-waves', arcana:'fx-kaleido', celestial:'fx-rings', boss:'fx-waves'};
+const FX_NAMES = {'fx-checker':'Checker (shader)', 'fx-waves':'Waves (shader)', 'fx-rings':'Tunnel (shader)', 'fx-kaleido':'Kaleidoscope (shader)',
+  'fx-plasma':'Sunset (shader)', 'fx-aurora':'Aurora (shader)', 'fx-warp':'Warp (shader)', 'fx-diamonds':'Diamonds (shader)', 'fx-lava':'Lava (shader)', 'fx-ripple':'Ripples (shader)'};
+// Auto picks one shader per screen type from a small pool. The pick is made once per visit, so a session has a theme but every visit looks different.
+const FX_POOL = {main:['fx-checker', 'fx-plasma', 'fx-diamonds', 'fx-aurora'], shop:['fx-waves', 'fx-ripple', 'fx-diamonds'], arcana:['fx-kaleido', 'fx-aurora', 'fx-plasma'],
+                 celestial:['fx-rings', 'fx-warp', 'fx-aurora'], boss:['fx-waves', 'fx-lava', 'fx-warp']};
+const FX_AUTO = {}; Object.keys(FX_POOL).forEach(k => { FX_AUTO[k] = FX_POOL[k][Math.floor(Math.random() * FX_POOL[k].length)]; });
 const hex3 = h => [1,3,5].map(i => parseInt(h.slice(i, i+2), 16) / 255);
 const FX_PAL = {main:['#f06a8a','#1fb3b0','#110f24'], shop:['#2fbf8a','#1f7fa6','#0c1b22'], arcana:['#9b4fd6','#d14fa8','#150d26'],
                 celestial:['#3e8cff','#6fd0ff','#0a1530'], boss:['#ff5a2a','#c4122f','#1c0a0e']}

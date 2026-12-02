@@ -116,6 +116,14 @@ ladder('Alea', 'alea_clear', one('Clear a full Alea', 'Clear a full Alea % times
 ladder('Alea', 'alea_best', n => `Win ${n} rounds in a single run`, [[3, 'Warming Up', 'e'], [5, 'Deep Run', 'm'], [7, 'Almost Home', 'h']]);
 ladder('Alea', 'alea_gold', n => `Earn ${fmt(n)} gold in Alea`, [[50, 'Pocket Change', 'e'], [250, 'Piggy Bank Raid', 'm'], [1000, 'Gold Digger', 'h'], [5000, 'Dragon Hoard', 'x']]);
 ladder('Alea', 'alea_buy', n => `Buy ${n} items in the Alea shop`, [[5, 'Window Shopper', 'e'], [25, 'Shopaholic', 'm'], [100, 'Retail Therapy', 'h']]);
+ladder('Alea', 'alea_heat', n => `Clear Alea on Heat ${n}`, [[1, 'Feeling the Heat', 'h'], [3, 'Scorched', 'x'], [5, 'Inferno', 'x']]);
+ladder('Alea', 'alea_boss_kinds', n => `Beat ${n} different bosses`, [[2, 'Boss Sampler', 'm'], [5, 'Boss Rush', 'h'], [9, 'Know Your Enemy', 'x']]);
+ladder('Alea', 'alea_events', n => `Meet ${n} random events between rounds`, [[1, 'A Stranger Appears', 'e'], [15, 'Wanderer', 'm'], [60, 'Seen It All', 'h']]);
+ladder('Alea', 'alea_sold', n => `Sell ${n} pieces of gear`, [[1, 'Garage Sale', 'e'], [20, 'Liquidator', 'm']]);
+ladder('Alea', 'alea_shopreroll', n => `Reroll the shop ${n} times`, [[1, 'Not Quite', 'e'], [25, 'Window Shopper Pro', 'm'], [100, 'Choosy', 'h']]);
+ladder('Alea', 'alea_interest', n => `Earn ${n} gold from interest`, [[10, 'Compound Interest', 'e'], [100, 'Money Works for You', 'm'], [500, 'Trust Fund', 'h']]);
+ladder('Alea', 'alea_full', one('Clear Alea with every gear slot filled', 'Clear Alea with every slot filled % times'), [[1, 'Fully Loaded', 'h'], [5, 'Hoarder', 'x']]);
+ladder('Alea', 'alea_bare', one('Clear Alea without buying any gear', 'Clear Alea with no gear % times'), [[1, 'Naked Run', 'x']]);
 ladder('Alea', 'alea_fast', one('Win an Alea round in 5 turns or fewer', 'Win % Alea rounds in 5 turns or fewer'), [[1, 'Speedy Gonzales', 'e'], [10, 'Quick Draw', 'm'], [40, 'Blink and Miss It', 'h']]);
 
 ladder('Dedication', 'minutes', n => `Play for ${mins(n)}`, [[10, 'Just Getting Started', 'e'], [60, 'An Hour Well Spent', 'e'], [180, 'Lost Track of Time', 'm'], [600, 'Ten Hour Club', 'h'], [1500, 'A Full Day of Dice', 'x'], [6000, 'Dice Hermit', 'x']]);
@@ -187,8 +195,12 @@ function track(name, d){
       }
       best('streak_best', stats.bestStreak); d.streak = stats.streak; break;
     case 'run': bump('alea_runs'); break;
-    case 'round': bump('alea_rounds'); if(d.boss) bump('alea_boss'); if(d.fast) bump('alea_fast'); best('alea_best', d.roundNo || 0); break;
-    case 'clear': bump('alea_clear'); break;
+    case 'round': bump('alea_rounds'); if(d.boss){ bump('alea_boss'); L.bosskinds = L.bosskinds || {}; L.bosskinds[d.bossId] = 1; best('alea_boss_kinds', Object.keys(L.bosskinds).length); } if(d.fast) bump('alea_fast'); best('alea_best', d.roundNo || 0); break;
+    case 'clear': bump('alea_clear'); if(d.heat) best('alea_heat', d.heat); if(d.full) bump('alea_full'); if(d.bare) bump('alea_bare'); break;
+    case 'interest': bump('alea_interest', d.n); break;
+    case 'event': bump('alea_events'); break;
+    case 'sell': bump('alea_sold'); break;
+    case 'shopreroll': bump('alea_shopreroll'); break;
     case 'gold': bump('alea_gold', d.n); break;
     case 'buy': bump('alea_buy'); break;
     case 'time': bump('minutes', d.n || .25); break;

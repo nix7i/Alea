@@ -112,7 +112,7 @@ function newTenK(players, first){ return {players, cur:first, turn:newTurn(), wi
 // Can the current player bank right now?
 function tkCanBank(S){
   const p=S.players[S.cur], t=S.turn;
-  return t.total>0 && (p.onBoard || t.total>=GET_ON_BOARD) && (LOOSE || p.score+t.total<=TARGET) && !(RUN && !p.isBot && rHas('purse') && t.total<500);
+  return t.total>0 && (p.onBoard || t.total>=GET_ON_BOARD) && (LOOSE || p.score+t.total<=TARGET) && !(RUN && !p.isBot && t.total<runMin());
 }
 
 // Roll the dice that are still in play. Sets turn.phase to one of:
@@ -167,7 +167,7 @@ function tkSetAside(S, idx){
   const taken = countsOf(idx.map(i => r.dice[i]));
   t.hot = t.hot.filter(f => taken[f] >= 3);
   t.diceLeft -= idx.length;
-  if(t.diceLeft===0){ t.diceLeft=6; t.hotDice=true; if(!p.isBot) track('hot', {hots:(t.hots = (t.hots || 0) + 1), first:t.rollNo === 1}); if(RUN && !p.isBot && rHas('coin')){ t.total += 500; pts += 500; } }   // all six scored: hot dice
+  if(t.diceLeft===0){ t.diceLeft=6; t.hotDice=true; if(!p.isBot) track('hot', {hots:(t.hots = (t.hots || 0) + 1), first:t.rollNo === 1}); if(RUN && !p.isBot){ const hb = runHot(); if(hb){ t.total += hb; pts += hb; } } }   // all six scored: hot dice
   if(!p.isBot) track('keep', {pts, total:t.total, bonus:t.rollNo > 1 ? r.ev.bonus : 0});
   const proj = p.score + t.total;
   if(LOOSE && proj >= TARGET){ p.score=proj; p.onBoard=true; S.winner=S.cur; S.winReason='race'; t.phase='over'; return {ok:true, pts, labels, idx, result:'win'}; }
@@ -178,8 +178,8 @@ function tkSetAside(S, idx){
 }
 
 function tkEndTurn(S){ S.cur=(S.cur+1)%S.players.length; S.turn=newTurn(); }
-function tkBank(S){ const p=S.players[S.cur], t=S.turn; let n=t.total; if(RUN && !p.isBot){ n=runBank(n); RUN.turns++; } if(!p.isBot) track('bank', {amount:n, rolls:t.rollNo});
-  p.score+=n; p.onBoard=true;
+function tkBank(S){ const p=S.players[S.cur], t=S.turn; let n=t.total; if(RUN && !p.isBot) n=runBank(n, t); if(!p.isBot) track('bank', {amount:n, rolls:t.rollNo});
+  p.score+=n; p.onBoard=true; if(RUN && !p.isBot) runAfterBank(S, p, n);
   if(LOOSE && p.score>=TARGET){ S.winner=S.cur; S.winReason='race'; } tkEndTurn(S); return n; }
 
 // Opening roll-off: everyone rolls a die, highest goes first, ties re-roll.

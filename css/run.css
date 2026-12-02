@@ -33,3 +33,19 @@
 .tut-dice .die{--die:52px}
 .tut-dots{display:flex;gap:6px}.tut-dots i{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.25)}.tut-dots i.on{background:var(--accent);scale:1.3}
 .tut-nav{display:flex;gap:8px;width:100%}.tut-nav .btn{flex:1}
+
+/* ---- Alea v2: new die tints, road, rarity, twists, heat, reroll, silenced slots ---- */
+.die.againd .face{background-color:#9be8b4!important}.die.twind .face{background-color:#ffb3d1!important}.die.emberd .face{background-color:#ff9a62!important}
+.die.mirrord .face{background-color:#c9d6e8!important}.die.aced .face{background-color:#fff3a6!important}
+.die.againd{--die-bg:#9be8b4}.die.twind{--die-bg:#ffb3d1}.die.emberd{--die-bg:#ff9a62}.die.mirrord{--die-bg:#c9d6e8}.die.aced{--die-bg:#fff3a6}
+.run-h{display:flex;align-items:center;gap:8px}.run-h .btn{margin-left:auto;font:600 .8rem var(--font-body)}
+.road{display:flex;gap:5px;align-items:center;margin-bottom:2px}
+.pip{flex:1;height:8px;border-radius:5px;background:rgba(255,255,255,.18)}.pip.done{background:var(--accent)}.pip.cur{background:#fff;box-shadow:0 0 8px #fff8}
+.pip.boss{height:12px;border-radius:6px;border:2px solid var(--mult)}
+.road-n{display:block;color:var(--muted);margin-bottom:4px}
+.twist{color:#7fd6ff;font-weight:600}
+.heat{display:flex;align-items:center;gap:6px;margin-top:4px}.heat .btn{min-width:34px;padding:2px 8px}.heat small{color:var(--muted)}
+.item.r-u .badge small,.item.r-r .badge small{opacity:.85}.item.r-r{box-shadow:inset 0 0 0 2px #c77dff,0 8px 24px rgba(0,0,0,.4)}.item.r-u{box-shadow:inset 0 0 0 1px #7fd6ff,0 8px 24px rgba(0,0,0,.4)}
+.badge small{font-size:.7rem;opacity:.7;text-transform:none;letter-spacing:0;margin-left:4px}
+.slot.mute{opacity:.4;filter:grayscale(.8)}.slot.r-r.filled{outline:2px solid #c77dff;outline-offset:1px}
+.sell{margin-left:6px;padding:2px 10px;border-radius:10px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.1);color:var(--fg);font:600 .8rem var(--font-body)}

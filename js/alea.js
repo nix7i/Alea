@@ -1,90 +1,179 @@
 "use strict";
-/* ---------- Alea (first slice) + tutorial ---------- */
-const ROUNDS = [{target:2500,level:'easy'},{target:3000,level:'easy'},{target:3500,level:'medium'},
-  {target:4000,level:'medium',boss:'Tax Collector',note:'you lose 15% of every bank.',tax:.15},{target:4500,level:'medium'},{target:5000,level:'medium'},{target:5500,level:'hard'},
-  {target:6500,level:'hard',boss:'The House',note:'starts with +1,500 and plays hard.',botStart:1500}];
-const KIND = {die:'Special die', relic:'Relic', cursed:'Cursed'}, CAP = {die:2, relic:3, cursed:2};
-const ITEMS = {
-  wild:{kind:'die',name:'Wild Die',cost:10,desc:'Your 3rd die each roll becomes whatever scores best, 60% of the time.'},
-  bounty:{kind:'relic',name:'Bounty Hunter',cost:5,desc:'+3 gold after every round you win.'},
-  glass:{kind:'cursed',name:'Glass Cannon',cost:4,desc:'Start each round +1,500, but your banks are cut by 25%.'},
-  gold:{kind:'die',name:'Gold Die',cost:8,desc:'Your 1st die each roll pays +100 when it scores.'},
-  loaded:{kind:'die',name:'Loaded Die',cost:6,desc:'Your 2nd die each roll lands on a 1 or 5 half the time.'},
-  coin:{kind:'relic',name:'Lucky Coin',cost:6,desc:'Hot dice pay +500.'},
-  head:{kind:'relic',name:'Head Start',cost:5,desc:'Begin every round with +500.'},
-  steady:{kind:'relic',name:'Steady Hands',cost:6,desc:'+150 every time you bank.'},
-  net:{kind:'relic',name:'Safety Net',cost:7,desc:'Your first bust each round still banks 30% of the turn.'},
-  devil:{kind:'cursed',name:"Devil's Deal",cost:4,desc:'All points you score x1.5, but the bot starts each round +1,000.'},
-  purse:{kind:'cursed',name:'Greedy Purse',cost:3,desc:'Banks pay +50%, but you cannot bank under 500.'}
-};
-const rHas = id => !!RUN && RUN.items.includes(id);
-function runTint(i){ const c = G && G.s && G.s.players[G.s.cur]; if(!RUN || !c || c.isBot) return ''; return i === 0 && rHas('gold') ? ' goldd' : i === 1 && rHas('loaded') ? ' loadedd' : i === 2 && rHas('wild') ? ' wildd' : ''; }
-function runDice(d, rnd, hot){
-  if(rHas('loaded') && d.length > 1 && rnd() < .5) d[1] = rnd() < .5 ? 1 : 5;
-  if(rHas('wild') && d.length > 2 && rnd() < .6){ let best = -1, bv = d[2];
-    for(let v = 1; v <= 6; v++){ const t = d.slice(); t[2] = v; const sc = evalRoll(t, hot).score; if(sc > best){ best = sc; bv = v; } }
-    d[2] = bv; }
+/* ---------- Alea: the roguelike run ----------
+   Data (gear, bosses, twists, events) is in alea-data.js. This file holds the RULES (how gear changes dice and banks), the run screen and the tutorial.
+   RUN is null outside Alea. During a run it holds: round, gold, items[], plan[] (8 rounds, each with a target, bot level, optional boss and twist),
+   offers[] (shop), heat, and small per-round counters (streak, bankedThisRound, rally ...). */
+const BASE_ROUNDS = [{t:2500,l:'easy'},{t:3000,l:'easy'},{t:3500,l:'medium'},{t:4000,l:'medium'},{t:4500,l:'medium'},{t:5000,l:'medium'},{t:5500,l:'hard'},{t:6500,l:'hard'}];
+const LEVELS = ['easy', 'medium', 'hard'], MAXHEAT = 5;
+const pickOf = a => a[Math.floor(rng() * a.length)];
+let runBest = Object.assign({best:0, wins:0, heat:0, sel:0}, loadJSON('fdh-run', {}));
+
+/* ---- what is switched on right now? A boss can silence a whole kind of gear, but only during its fight (RUN.inFight) ---- */
+const roundBoss = () => RUN && RUN.plan && RUN.plan[RUN.round] && RUN.plan[RUN.round].boss ? BOSSES[RUN.plan[RUN.round].boss] : null;
+const roundMod = () => RUN && RUN.plan && RUN.plan[RUN.round] && RUN.plan[RUN.round].mod ? MODS[RUN.plan[RUN.round].mod] : null;
+const silenced = kind => { const b = roundBoss(); return !!(RUN && RUN.inFight && b && b.silence === kind); };
+const rHas = id => !!RUN && RUN.items.includes(id) && !silenced(ITEMS[id].kind);
+const runActive = () => RUN ? RUN.items.filter(rHas).map(k => ITEMS[k]) : [];
+const fightMod = () => RUN && RUN.inFight ? roundMod() : null;               // twists only count while the round is being played
+const fightBoss = () => RUN && RUN.inFight ? roundBoss() : null;
+const runMin = () => Math.max(0, ...runActive().map(i => i.minBank || 0), (fightMod() || {}).minBank || 0);
+const runTarget = d => Math.max(1500, Math.round(d.raw * (1 + .07 * RUN.heat) / 100) * 100 + d.adj);
+
+/* ---- hooks called by the 10,000 engine (engine.js / tenk.js) ---- */
+function runTint(i){ const c = G && G.s && G.s.players[G.s.cur]; if(!RUN || !c || c.isBot) return ''; const it = runActive().find(x => x.tint && x.tint.includes(i)); return it ? ' ' + it.cls : ''; }
+function runDice(d, rnd, hot){ runActive().forEach(it => it.dice && it.dice(d, rnd, hot)); }
+function runPts(p, idx){ runActive().forEach(it => { if(it.pts) p = it.pts(p, idx); }); return p; }
+function runHot(){                                                                  // bonus points for hot dice (and gold from Spark Plug)
+  let b = (fightMod() || {}).hotPts || 0; runActive().forEach(it => { b += it.hotPts || 0; });
+  if(rHas('spark')) RUN.gold += 1;
+  return b;
 }
-function runPts(pts, idx){ if(rHas('gold') && idx.includes(0)) pts += 100; if(rHas('devil')) pts = Math.round(pts*1.5/50)*50; return pts; }
-function runBank(n){ if(rHas('purse')) n = Math.round(n*1.5); if(rHas('steady')) n += 150; if(rHas('glass')) n = Math.round(n*.75); const tx = ROUNDS[RUN.round].tax; if(tx) n = Math.round(n*(1-tx)); return n; }
-let runBest = loadJSON('fdh-run', {best:0, wins:0});
-function runOffers(){ const pool = Object.keys(ITEMS).filter(k => !RUN.items.includes(k)).sort(() => rng()-.5); RUN.offers = pool.slice(0, 3); }
+// The bank pipeline: flat bonuses first, then multipliers, then the caps. Result is rounded to 50.
+function runBank(n, t){
+  const act = runActive(), ctx = {t, n}, b = fightBoss(), m = fightMod();
+  act.forEach(it => { if(it.add) ctx.n += it.add(ctx); });
+  let mul = 1; act.forEach(it => { if(it.mul) mul *= it.mul(ctx); });
+  if(b && b.tax) mul *= 1 - b.tax; if(m && m.tax) mul *= 1 - m.tax;
+  n = Math.round(ctx.n * mul / 50) * 50;
+  let cap = Infinity; act.forEach(it => { if(it.cap) cap = Math.min(cap, it.cap); }); if(b && b.cap) cap = Math.min(cap, b.cap);
+  return Math.max(0, Math.min(n, cap));
+}
+function runBots(S){ return S.players.filter(q => q.isBot); }
+function runBotCheck(S, humanIdx){                                                   // a bot may have been pushed over the target by a boss/curse
+  if(S.winner !== null) return; const h = S.players[humanIdx];
+  if(h.score >= TARGET) return;
+  S.players.forEach((q, i) => { if(q.isBot && q.score >= TARGET && S.winner === null){ S.winner = i; S.winReason = 'race'; } });
+}
+function runClock(S){ const b = fightBoss(); if(b && b.clock) runBots(S).forEach(q => { q.score += b.clock; }); }
+function runAfterBank(S, p, n){
+  const R = RUN, b = fightBoss(); R.turns++; R.streak++; R.bankedThisRound = true; R.rally = false;
+  if(rHas('hourglass')) runBots(S).forEach(q => { q.score += 200; });
+  if(b && b.steal){ const s = Math.round(n * b.steal / 50) * 50; p.score -= s; runBots(S)[0].score += s; logPush(`${b.name} stole ${fmt(s)}`, 'bad'); }
+  runClock(S); runBotCheck(S, S.cur);
+}
+function runBust(S, p, lost){
+  const R = RUN, m = fightMod(); R.turns++; R.streak = 0; if(rHas('rally')) R.rally = true;
+  if(rHas('net') && !R.netUsed && lost > 0){ R.netUsed = true; const g = Math.floor(lost * .3 / 50) * 50; p.score += g; logPush(`Safety Net saved ${fmt(g)}`, 'good'); }
+  if(rHas('thorn')){ p.score = Math.max(0, p.score - 300); logPush('Thorn Crown cost you 300', 'bad'); }
+  if(m && m.bust){ p.score = Math.max(0, p.score - m.bust); logPush(`${m.name}: -${m.bust}`, 'bad'); }
+  runClock(S); runBotCheck(S, S.cur);
+}
+function runPills(){
+  const out = runActive().filter(i => i.kind === 'die' && i.tint).map(i => `<span class="pill info">${i.name}: die ${i.tint.map(x => x + 1).join(' + ')}</span>`);
+  const b = fightBoss(), m = fightMod(); if(b) out.push(`<span class="pill info">Boss: ${b.name}</span>`); if(m) out.push(`<span class="pill info">${m.name}</span>`);
+  return out;
+}
+
+/* ---- starting a run ---- */
+function runPlan(){
+  const mid = pickOf(BOSS_POOL.mid), fin = pickOf(BOSS_POOL.final);
+  return BASE_ROUNDS.map((b, i) => { const boss = i === 3 ? mid : i === 7 ? fin : null; const mod = !boss && i > 0 && rng() < .55 ? pickOf(Object.keys(MODS)) : null;
+    return {raw:b.t, level:b.l, boss, mod, adj:(boss ? BOSSES[boss].targetAdj || 0 : 0) + (mod ? MODS[mod].targetAdj || 0 : 0)}; });
+}
 function runOpen(){
-  RUN = {round:0, gold:8, items:[], offers:[], netUsed:false, turns:0}; runOffers(); track('run');
-  show('screen-run'); renderRun();
+  RUN = {round:0, gold:8, items:[], offers:[], rr:0, netUsed:false, turns:0, streak:0, bankedThisRound:false, rally:false, nextStart:0, nextBot:0, inFight:false,
+    heat:Math.min(runBest.sel || 0, runBest.heat), plan:runPlan()};
+  runOffers(true); track('run'); show('screen-run'); renderRun();
   if(!localStorage.getItem('fdh-tut-run')) setTimeout(() => startTutorial('run'), 500);
 }
-const GLYPH = {"wild": "<path d=\"M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.5 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z\"/>", "bounty": "<circle cx=\"12\" cy=\"12\" r=\"8\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M12 2v4M12 18v4M2 12h4M18 12h4\"/>", "glass": "<path d=\"M12 3l7 6-7 12-7-12zM5 9h14\"/>", "gold": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 6.5v11M9.5 9.5a2 2 0 011.5-1h2.2a1.7 1.7 0 010 3.5h-2.4a1.7 1.7 0 000 3.5H13a2 2 0 001.5-1\"/>", "loaded": "<rect x=\"4\" y=\"4\" width=\"16\" height=\"16\" rx=\"3\"/><path d=\"M12 7.5v8M8.5 12.5L12 16l3.5-3.5\"/>", "coin": "<circle cx=\"9\" cy=\"9\" r=\"3.5\"/><circle cx=\"15\" cy=\"9\" r=\"3.5\"/><circle cx=\"9\" cy=\"15\" r=\"3.5\"/><circle cx=\"15\" cy=\"15\" r=\"3.5\"/>", "head": "<path d=\"M5 6l6 6-6 6M12 6l6 6-6 6\"/>", "steady": "<circle cx=\"12\" cy=\"5\" r=\"2\"/><path d=\"M12 7v14M8 11h8M5 14a7 7 0 0014 0\"/>", "net": "<path d=\"M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z\"/>", "devil": "<path d=\"M5 4c0 4 2 6 4 7M19 4c0 4-2 6-4 7\"/><circle cx=\"12\" cy=\"14\" r=\"6\"/><path d=\"M10 14h.01M14 14h.01\"/>", "purse": "<path d=\"M8 8h8l3 12H5zM9 8c0-4 6-4 6 0\"/>"};
-const gearIcon = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${GLYPH[k] || ''}</svg>`;
+
+/* ---- the shop ---- */
+const price = it => rHas('thrift') ? Math.max(1, Math.ceil(it.cost * .8)) : it.cost;
+const rerollCost = () => Math.max(0, 2 + RUN.rr - (rHas('thrift') ? 1 : 0));
+function runOffers(fresh){
+  const R = RUN; if(fresh) R.rr = 0;
+  const pool = Object.keys(ITEMS).filter(k => !R.items.includes(k));
+  const w = k => ({c:Math.max(2, 10 - R.round), u:4 + R.round, r:1 + R.round * .9})[ITEMS[k].r];       // rare gear shows up more as the run goes on
+  R.offers = [];
+  while(R.offers.length < 3 && pool.length){ let t = pool.reduce((a, k) => a + w(k), 0) * rng(), i = 0; for(; i < pool.length - 1; i++){ t -= w(pool[i]); if(t <= 0) break; } R.offers.push(pool.splice(i, 1)[0]); }
+}
 let gearSel = null;
+const gearIcon = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${GLYPH[k] || ''}</svg>`;
 function renderGear(){
-  const R = RUN, order = ['die', 'relic', 'cursed'];
+  const R = RUN, order = ['die', 'relic', 'cursed'], nb = R.plan[R.round].boss ? BOSSES[R.plan[R.round].boss] : null;
   $('#gear-n').textContent = `${R.items.length}/${order.reduce((a, k) => a + CAP[k], 0)}`;
   $('#run-gear').innerHTML = '<div class="slots">' + order.map((kind, gi) => {
-    const own = R.items.filter(k => ITEMS[k].kind === kind);
+    const own = R.items.filter(k => ITEMS[k].kind === kind), mute = nb && nb.silence === kind ? ' mute' : '';
     return Array.from({length: CAP[kind]}, (_, i) => { const k = own[i], gap = i === 0 && gi > 0 ? ' gap' : '';
-      return k ? `<button type="button" class="slot k-${kind} filled${gap}${gearSel === k ? ' sel' : ''}" data-gear="${k}" aria-label="${esc(ITEMS[k].name)}: ${esc(ITEMS[k].desc)}">${gearIcon(k)}</button>`
-               : `<span class="slot k-${kind}${gap}" aria-label="Empty ${KIND[kind]} slot"></span>`; }).join('');
+      return k ? `<button type="button" class="slot k-${kind} r-${ITEMS[k].r} filled${gap}${mute}${gearSel === k ? ' sel' : ''}" data-gear="${k}" aria-label="${esc(ITEMS[k].name)}: ${esc(ITEMS[k].desc)}">${gearIcon(k)}</button>`
+               : `<span class="slot k-${kind}${gap}${mute}" aria-label="Empty ${KIND[kind]} slot"></span>`; }).join('');
   }).join('') + '</div><p class="help" id="gear-cap"></p>';
-  const g = gearSel && R.items.includes(gearSel) ? ITEMS[gearSel] : null;
-  $('#gear-cap').innerHTML = g ? `<b>${esc(g.name)}</b>: ${esc(g.desc)}` : (R.items.length ? 'Tap a slot to see what it does.' : 'Empty slots: 2 dice, 3 relics, 2 cursed. Buy gear above.');
+  const k = gearSel && R.items.includes(gearSel) ? gearSel : null, g = k && ITEMS[k];
+  $('#gear-cap').innerHTML = g ? `<b>${esc(g.name)}</b> <small>${RARITY[g.r]}</small>: ${esc(g.desc)} <button type="button" class="sell" data-sell="${k}">Sell +${Math.floor(g.cost / 2)}</button>`
+    : (R.items.length ? 'Tap a slot to see what it does.' : 'Empty slots: 2 dice, 3 relics, 2 cursed. Buy gear above.') + (nb && nb.silence ? ` <span class="boss">${nb.name} will switch off your ${KIND[nb.silence].toLowerCase()}s.</span>` : '');
 }
-$('#run-gear').addEventListener('click', e => { const b = e.target.closest('[data-gear]'); if(!b) return; sfx('tick'); gearSel = gearSel === b.dataset.gear ? null : b.dataset.gear; renderGear(); });
+$('#run-gear').addEventListener('click', e => {
+  const s = e.target.closest('[data-sell]');
+  if(s){ const k = s.dataset.sell; RUN.items = RUN.items.filter(x => x !== k); RUN.gold += Math.floor(ITEMS[k].cost / 2); gearSel = null; sfx('bank'); track('sell'); renderRun(); return; }
+  const b = e.target.closest('[data-gear]'); if(!b) return; sfx('tick'); gearSel = gearSel === b.dataset.gear ? null : b.dataset.gear; renderGear();
+});
 function renderRun(){
-  const R = RUN, d = ROUNDS[R.round], n = k => R.items.filter(i => ITEMS[i].kind === k).length;
+  const R = RUN, d = R.plan[R.round], n = k => R.items.filter(i => ITEMS[i].kind === k).length, bs = d.boss && BOSSES[d.boss], md = d.mod && MODS[d.mod];
+  const lvl = LEVEL_LABEL[bs && bs.level || d.level], tgt = runTarget(d);
   $('#run-gold').textContent = `${R.gold} gold`;
-  $('#run-next').innerHTML = `<b>Round ${R.round+1} of ${ROUNDS.length}</b><br>Race ${/^[AEIOU]/.test(LEVEL_LABEL[d.level]) ? 'an' : 'a'} ${LEVEL_LABEL[d.level]} bot to ${fmt(d.target)}.${d.boss ? `<br><span class="boss">Boss, ${esc(d.boss)}: ${d.note}</span>` : ''}<br><small>Best: ${runBest.best} ${runBest.best === 1 ? 'round' : 'rounds'} cleared, ${runBest.wins} ${runBest.wins === 1 ? 'run' : 'runs'} won</small>`;
-  $('#run-shop').innerHTML = R.offers.map(k => { const it = ITEMS[k], own = R.items.includes(k), full = n(it.kind) >= CAP[it.kind], can = !own && !full && R.gold >= it.cost;
-    return `<button class="item k-${it.kind}" data-buy="${k}"${can ? '' : ' disabled'}><span class="badge">${KIND[it.kind]}</span><b>${it.name}</b><span>${it.desc}</span><em>${own ? 'Owned' : full ? 'No free slot' : it.cost + ' gold'}</em></button>`; }).join('');
+  const road = R.plan.map((r, i) => `<i class="pip${i < R.round ? ' done' : ''}${i === R.round ? ' cur' : ''}${r.boss ? ' boss' : ''}" title="${r.boss ? esc(BOSSES[r.boss].name) : 'Round ' + (i + 1)}"></i>`).join('');
+  const bossNames = R.plan.map((r, i) => r.boss ? `${i + 1}: ${BOSSES[r.boss].name}` : '').filter(Boolean).join(' · ');
+  const heat = R.round === 0 && runBest.heat > 0 ? `<div class="heat"><span>Heat <b>${R.heat}</b></span><button type="button" class="btn small ghost" data-heat="-1"${R.heat <= 0 ? ' disabled' : ''} aria-label="Lower heat">-</button><button type="button" class="btn small ghost" data-heat="1"${R.heat >= runBest.heat ? ' disabled' : ''} aria-label="Raise heat">+</button><small>${R.heat ? `targets +${R.heat * 7}%, bots start +${R.heat * 150}` : 'normal'}</small></div>` : '';
+  $('#run-next').innerHTML = `<div class="road">${road}</div><small class="road-n">Bosses ${esc(bossNames)}</small>
+    <div><b>Round ${R.round + 1} of ${R.plan.length}</b> · race ${/^[AEIOU]/.test(lvl) ? 'an' : 'a'} ${lvl} bot to ${fmt(tgt)}.</div>
+    ${bs ? `<div class="boss">Boss, ${esc(bs.name)}: ${esc(bs.note)}</div>` : ''}${md ? `<div class="twist">Twist, ${esc(md.name)}: ${esc(md.desc)}</div>` : ''}${heat}`;
+  const rc = rerollCost();
+  $('#run-reroll').textContent = `Reroll ${rc ? rc + ' gold' : 'free'}`; $('#run-reroll').disabled = R.gold < rc;
+  $('#run-shop').innerHTML = R.offers.map(k => { const it = ITEMS[k], own = R.items.includes(k), full = n(it.kind) >= CAP[it.kind], c = price(it), can = !own && !full && R.gold >= c;
+    return `<button class="item k-${it.kind} r-${it.r}" data-buy="${k}"${can ? '' : ' disabled'}><span class="badge">${KIND[it.kind]} <small>${RARITY[it.r]}</small></span><b>${it.name}</b><span>${it.desc}</span><em>${own ? 'Owned' : full ? 'No free slot (sell one)' : c + ' gold'}</em></button>`; }).join('');
   renderGear();
 }
 $('#run-shop').addEventListener('click', e => { const b = e.target.closest('[data-buy]'); if(!b || b.disabled) return;
-  const it = ITEMS[b.dataset.buy]; RUN.gold -= it.cost; RUN.items.push(b.dataset.buy); track('buy'); sfx('bank'); renderRun(); });
+  const it = ITEMS[b.dataset.buy]; RUN.gold -= price(it); RUN.items.push(b.dataset.buy); track('buy'); sfx('bank'); renderRun(); });
+$('#run-reroll').addEventListener('click', () => { const c = rerollCost(); if(RUN.gold < c) return; RUN.gold -= c; RUN.rr++; runOffers(false); sfx('roll'); track('shopreroll'); renderRun(); });
+$('#run-next').addEventListener('click', e => { const b = e.target.closest('[data-heat]'); if(!b || b.disabled) return; RUN.heat = Math.max(0, Math.min(runBest.heat, RUN.heat + +b.dataset.heat)); runBest.sel = RUN.heat; saveJSON('fdh-run', runBest); sfx('tick'); renderRun(); });
 $('#run-back').addEventListener('click', () => { sfx('back'); show('screen-mode'); });
 $('#run-help').addEventListener('click', () => startTutorial('run'));
 $('#run-go').addEventListener('click', runStartRound);
+
+/* ---- playing a round ---- */
 function runStartRound(){
-  const R = RUN, d = ROUNDS[R.round]; TARGET = d.target; LOOSE = true; GET_ON_BOARD = 0; R.netUsed = false; R.turns = 0;
-  const me = {name:(settings.name||'').trim() || 'You', isBot:false, level:null, score:(rHas('head') ? 500 : 0) + (rHas('glass') ? 1500 : 0), onBoard:true};
-  const bot = {name:BOT_NAMES[(R.round*3) % BOT_NAMES.length], isBot:true, level:d.level, score:(d.botStart||0) + (rHas('devil') ? 1000 : 0), onBoard:true};
+  const R = RUN, d = R.plan[R.round], bs = d.boss ? BOSSES[d.boss] : null, md = d.mod ? MODS[d.mod] : null;
+  R.inFight = true; R.netUsed = false; R.turns = 0; R.streak = 0; R.bankedThisRound = false; R.rally = false;
+  TARGET = runTarget(d); LOOSE = true; GET_ON_BOARD = 0;
+  const me = {name:(settings.name || '').trim() || 'You', isBot:false, level:null, onBoard:true, score:runActive().reduce((a, i) => a + (i.start || 0), 0) + (md && md.start || 0) + R.nextStart};
+  let lvl = bs && bs.level || d.level; if(md && md.harder) lvl = LEVELS[Math.min(2, LEVELS.indexOf(lvl) + 1)];
+  const botScore = (bs && bs.botStart || 0) + (md && md.botStart || 0) + runActive().reduce((a, i) => a + (i.botStart || 0), 0) + R.heat * 150 + R.nextBot;
+  R.nextStart = 0; R.nextBot = 0;
+  const bots = Array.from({length:bs && bs.bots || 1}, (_, i) => ({name:BOT_NAMES[(R.round * 3 + i * 2) % BOT_NAMES.length], isBot:true, level:lvl, score:botScore, onBoard:true}));
   G = {id:++gameCounter, mode:'tenk', humans:1, opts:{...options.tenk}, s:null, table:{type:'ghost', n:6}, sel:new Set(), status:'', log:[], busy:false, paused:false, resolve:null};
-  $('#screen-game').dataset.mode = 'tenk'; $('#g-title').textContent = `Run ${R.round+1}/${ROUNDS.length}`; $('#k-total').textContent = 'Turn total';
+  $('#screen-game').dataset.mode = 'tenk'; $('#g-title').textContent = `Round ${R.round + 1}/${R.plan.length}${bs ? ' · ' + bs.name : md ? ' · ' + md.name : ''}`; $('#k-total').textContent = 'Turn total';
   show('screen-game'); sfx('start');
-  G.s = newTenK([me, bot], 0); say(`Race to ${fmt(TARGET)}!${d.boss ? ' ' + d.boss + ': ' + d.note : ''}`); render(); tkRunGame(G.id);
+  G.s = newTenK([me, ...bots], 0); say(`Race to ${fmt(TARGET)}!${bs ? ' ' + bs.name + ': ' + bs.note : md ? ' ' + md.name + ': ' + md.desc : ''}`); render(); tkRunGame(G.id);
 }
+const toShop = () => { G = null; runOffers(true); gearSel = null; show('screen-run'); renderRun(); };
+function runInterest(){ const g = RUN.gold; return rHas('interest') ? Math.min(5, Math.floor(g / 3)) : Math.min(3, Math.floor(g / 5)); }
 function runRoundEnd(S, w){
-  const R = RUN; render();
+  const R = RUN, d = R.plan[R.round]; R.inFight = false; render();
   const again = {label:'New run', primary:true, onClick:() => { G = null; runOpen(); }}, home = {label:'Main menu', onClick:quitGame};
   if(w.isBot){ sfx('lose'); runBest.best = Math.max(runBest.best, R.round); saveJSON('fdh-run', runBest);
-    openModal({title:'Run over', quiet:true, body:`<p>${esc(who(w))} reached ${fmt(TARGET)} first. You cleared ${R.round} of ${ROUNDS.length} rounds.</p>`, actions:[again, home]}); return; }
-  sfx('win'); fxWin(); const bossRound = !!ROUNDS[R.round].boss;
-  const gain = 5 + R.round + (R.turns <= 5 ? 3 : 0) + (rHas('bounty') ? 3 : 0); R.gold += gain; R.round++; track('round', {boss:bossRound, fast:R.turns <= 5, roundNo:R.round}); track('gold', {n:gain});
+    openModal({title:'Run over', quiet:true, body:`<p>${esc(who(w))} reached ${fmt(TARGET)} first. You cleared ${R.round} of ${R.plan.length} rounds${R.heat ? ` on Heat ${R.heat}` : ''}.</p>`, actions:[again, home]}); return; }
+  sfx('win'); fxWin();
+  const fast = R.turns <= 5, md = d.mod ? MODS[d.mod] : null;
+  const gain = 5 + R.round + (fast ? 3 : 0) + (d.boss ? 3 : 0) + R.items.reduce((a, k) => a + (ITEMS[k].winGold || 0) + (k === 'bounty' ? 3 : 0), 0) + (md && md.gold || 0);
+  R.gold += gain; const interest = runInterest(); R.gold += interest;
+  const coins = 6 + (d.boss ? 4 : 0) + R.heat * 2; addCoins(coins);
+  R.round++; track('round', {boss:!!d.boss, bossId:d.boss, fast, roundNo:R.round, heat:R.heat}); track('gold', {n:gain + interest}); if(interest) track('interest', {n:interest});
   runBest.best = Math.max(runBest.best, R.round);
-  if(R.round >= ROUNDS.length){ track('clear'); runBest.wins++; saveJSON('fdh-run', runBest);
-    openModal({title:'Run complete!', quiet:true, body:`<div class="win-icon">${icon('crown')}</div><p>You beat all ${ROUNDS.length} rounds, boss included.</p>`, actions:[again, home]}); return; }
+  if(R.round >= R.plan.length){
+    const bonus = 40 * (1 + R.heat); addCoins(bonus); runBest.wins++; if(R.heat >= runBest.heat && runBest.heat < MAXHEAT) runBest.heat = R.heat + 1; saveJSON('fdh-run', runBest);
+    track('clear', {heat:R.heat, full:R.items.length >= 7, bare:R.items.length === 0});
+    openModal({title:'Run complete!', quiet:true, body:`<div class="win-icon">${icon('crown')}</div><p>You beat all ${R.plan.length} rounds${R.heat ? ` on Heat ${R.heat}` : ''}. <b>+${bonus + coins} coins.</b></p>${R.heat + 1 === runBest.heat ? `<p>Heat ${runBest.heat} unlocked!</p>` : ''}`, actions:[again, home]}); return; }
   saveJSON('fdh-run', runBest);
-  openModal({title:'Round won!', quiet:true, body:`<div class="win-icon">${icon('crown')}</div><p>You earned <b>${gain} gold</b>${R.turns <= 5 ? ' (fast win bonus)' : ''}.</p>`,
-    actions:[{label:'To the shop', primary:true, onClick:() => { G = null; runOffers(); show('screen-run'); renderRun(); }}]});
+  const body = `<div class="win-icon">${icon('crown')}</div><p>You earned <b>${gain} gold</b>${fast ? ' (fast win bonus)' : ''}${interest ? ` and <b>${interest} interest</b>` : ''}, plus <b>${coins} coins</b>.</p>`;
+  const next = () => { const ev = !d.boss && rng() < .5 ? pickOf(EVENTS) : null; ev ? runEvent(ev) : toShop(); };
+  openModal({title:d.boss ? `${BOSSES[d.boss].name} defeated!` : 'Round won!', quiet:true, body, actions:[{label:'Continue', primary:true, onClick:next}]});
+}
+function runEvent(ev){
+  const R = RUN, chs = ev.ch(R), off = chs.filter(c => c.off);
+  openModal({title:ev.title, quiet:true, body:`<p>${esc(ev.text)}</p>${off.map(c => `<p class="help">${esc(c.label)}</p>`).join('')}`,
+    actions:chs.filter(c => !c.off).map((c, i) => ({label:c.label, primary:i === 0, onClick:() => { const msg = c.run(R); track('event');
+      openModal({title:ev.title, quiet:true, body:`<p>${esc(msg || 'Onward.')}</p>`, actions:[{label:'To the shop', primary:true, onClick:toShop}]}); }}))});
 }
 const TUT = {
   basics:[
@@ -99,9 +188,10 @@ const TUT = {
   run:[
     {t:'Welcome to Alea', x:'Race a bot to a target score. Win the round to move on. Lose once and the run is over. A full run is 8 rounds.', d:[1,6,5]},
     {t:'Looser rules', x:'Targets are lower than 10,000. You do not need to land exactly, and you can bank from your very first turn. First to the target wins.', d:[5,5,1]},
-    {t:'Gold and the shop', x:'Winning earns gold, and faster wins pay more. Spend it between rounds on gear. You have slots for 2 dice, 3 relics and 2 cursed items.', d:[6,3]},
-    {t:'Three kinds of gear', x:'Special dice change your first or second die each roll. Relics are steady bonuses. Cursed items give a big boost with a real downside.', d:[1,5,6]},
-    {t:'Bosses', x:'Round 4 and round 8 are bosses with a twist. Good luck, and beat the House.', d:[6,6]}]
+    {t:'Gold and the shop', x:'Winning earns gold, plus interest on what you save. Spend it between rounds on gear, reroll the shop for 2 gold, or tap a slot to sell gear for half. Slots: 2 dice, 3 relics, 2 cursed.', d:[6,3]},
+    {t:'Three kinds of gear', x:'Special dice change one of your dice each roll. Relics are steady bonuses. Cursed items give a big boost with a real downside. There are lots of them, so every run plays differently.', d:[1,5,6]},
+    {t:'Bosses and twists', x:'Round 4 and round 8 have a boss, picked at random and shown on the road at the top. Some switch a kind of gear off, so do not rely on just one. Other rounds can have a twist, and between rounds you may meet a random event.', d:[6,6]},
+    {t:'Heat', x:'Clear a run and you unlock Heat: harder bots and higher targets in exchange for more coins. Pick it before round 1.', d:[3,3,3]}]
 };
 let tutKey = null, tutI = 0;
 function startTutorial(k){ tutKey = k; tutI = 0; $('#tut').hidden = false; tutRender(); }

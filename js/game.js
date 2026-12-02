@@ -112,7 +112,7 @@ function renderTable(){
     if(t.hot.length && (t.phase==='decide' || t.phase==='roll')) pills.push(`<span class="pill hot">${icon('fire')} Hot next roll: ${t.hot.join(', ')} (+100 each)</span>`);
     if(t.hotDice) pills.push(`<span class="pill hot">${icon('fire')} Hot dice: roll all six</span>`);
     if(t.rollNo>=3 && t.phase!=='bust' && t.phase!=='over') pills.push(`<span class="pill hot">${icon('fire')} ${t.rollNo} rolls deep</span>`);
-    if(RUN && !G.s.players[G.s.cur].isBot){ if(rHas('gold')) pills.push('<span class="pill info">Gold die: 1st</span>'); if(rHas('loaded')) pills.push('<span class="pill info">Loaded die: 2nd</span>'); if(rHas('wild')) pills.push('<span class="pill info">Wild die: 3rd</span>'); }
+    if(RUN && !G.s.players[G.s.cur].isBot) pills.push(...runPills());
     setPills(pills.join(''));
   } else {
     tally($('#v-total'), G.s.running);
