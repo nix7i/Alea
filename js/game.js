@@ -251,6 +251,7 @@ function boardSet(html, S){
   const b = $('#board');
   if(b._h === html) return;
   b._h = html; b.innerHTML = html;
+  const n = S.players.length; b.style.gridTemplateColumns = `repeat(${n <= 3 ? n : 2}, minmax(0, 1fr))`;   // fixed columns (up to 3 across), so the cards never jump between 3-across and 2+1 when the window size changes
   if(G.mode !== 'tenk') return;
   const prev = G.shown || (G.shown = []);
   $$('.pscore', b).forEach((el, i) => {

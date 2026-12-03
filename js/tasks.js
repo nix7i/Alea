@@ -107,7 +107,7 @@ function taskEvent(name, d){
 }
 const claimable = () => [].concat(T.d || [], T.w || []).some(t => !t.claimed && t.prog >= t.n) ||
   ((T.d || []).length && T.d.every(t => t.claimed) && !T.dbonus) || ((T.w || []).length && T.w.every(t => t.claimed) && !T.wbonus);
-function updateBadge(){ const b = $('.tab[data-tab="screen-tasks"]'); if(b) b.classList.toggle('badge', !!claimable()); if(typeof renderSide === 'function') renderSide(); }
+function updateBadge(){ const b = $('.tab[data-tab="screen-tasks"]'); if(b) b.classList.toggle('has-dot', !!claimable() || (typeof passReady === 'function' && passReady().length > 0)); if(typeof renderSide === 'function') renderSide(); }
 
 function coinBurst(el){
   const r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;

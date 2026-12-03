@@ -1,0 +1,19 @@
+# Optional: lets Render set the service up from this file (New > Blueprint). The secret values are asked for in the dashboard.
+services:
+  - type: web
+    name: alea
+    runtime: node
+    plan: free
+    buildCommand: cd server && npm install --omit=dev
+    startCommand: node server/server.js
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: ADMIN_USER
+        sync: false
+      - key: ADMIN_PASS
+        sync: false

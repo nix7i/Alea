@@ -26,6 +26,10 @@ Want one file that works by double-clicking (and offline)?
 python3 tools/build_single.py    # writes dist/alea-single.html (about 14 MB, everything embedded)
 ```
 
+## Accounts and online
+
+The `server/` folder is a small Node server (accounts + serves the game). See **SERVER-SETUP.md** for the free Neon + Render setup. Offline play never needs it.
+
 ## Where things live
 
 | Folder / file | What is in it |

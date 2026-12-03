@@ -22,6 +22,7 @@
 <link rel="stylesheet" href="css/player.css">
 <link rel="stylesheet" href="css/vfx.css">
 <link rel="stylesheet" href="css/pass.css">
+<link rel="stylesheet" href="css/account.css">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
@@ -69,8 +70,8 @@
     <button class="mode-card play-card" data-go="screen-mode">
       <h3>Offline</h3><p>10,000, Pig and Alea against bots, right on this device.</p>
     </button>
-    <button class="mode-card play-card" id="btn-online" disabled aria-disabled="true">
-      <h3>Online <small class="soon">Coming soon</small></h3><p>Play friends and the world. Needs an account, so it arrives later.</p>
+    <button class="mode-card play-card" id="btn-online">
+      <h3>Online</h3><p>Play with friends. Needs a free account.</p>
     </button>
     <button class="mode-card play-card mini" id="btn-sandbox">
       <h3>Sandbox</h3><p>Practice with any gear and your own rules. Nothing counts.</p>
@@ -166,13 +167,27 @@
       <div class="profile-fields">
         <label class="label" for="set-name">Your name</label>
         <input type="text" id="set-name" maxlength="14" autocomplete="off" placeholder="You">
-        <div class="acct-btns"><button class="btn small" disabled>Sign in</button><button class="btn small" disabled>Create account</button></div>
-        <span class="help">Accounts arrive with Online. Until then your progress lives on this device.</span>
+        <div id="acct-box"></div>
       </div>
     </div>
     <p class="sub">Games against bots with one human player. Saved on this device only.</p>
     <div class="panel" id="stats-body"></div>
     <button class="btn danger" id="btn-reset">Reset data</button>
+  </section>
+
+  <!-- SIGN IN / CREATE ACCOUNT (opened from the Player tab) -->
+  <section id="screen-auth" class="screen" hidden>
+    <div class="top"><button class="btn small ghost" data-go="screen-user">Back</button><h2>Account</h2></div>
+    <div class="subtabs" id="auth-tabs" role="tablist"><button type="button" role="tab" data-m="login">Sign in</button><button type="button" role="tab" data-m="register">Create account</button></div>
+    <form id="auth-form" novalidate>
+      <div class="field"><label class="label" for="auth-user">Username</label><input type="text" id="auth-user" maxlength="14" autocomplete="username" autocapitalize="none" spellcheck="false"></div>
+      <div class="field"><label class="label" for="auth-pass">Password</label><input type="password" id="auth-pass" maxlength="72" autocomplete="current-password"></div>
+      <div class="field" id="auth-pass2-wrap" hidden><label class="label" for="auth-pass2">Repeat password</label><input type="password" id="auth-pass2" maxlength="72" autocomplete="new-password"></div>
+      <ul class="auth-rules" id="auth-rules" hidden><li>Username: 3 to 14 letters, numbers or underscores, starting with a letter.</li><li>Password: at least 8 characters. Pick one you do not use anywhere else.</li></ul>
+      <label class="auth-show"><input type="checkbox" id="auth-show"> Show password</label>
+      <div id="auth-err" role="alert"></div>
+      <button type="submit" class="btn primary big" id="auth-go">Sign in</button>
+    </form>
   </section>
 
   <!-- CREDITS -->
@@ -321,6 +336,8 @@
 <script src="js/shop.js"></script>
 <script src="js/xp.js"></script>
 <script src="js/dev.js"></script>
+<script src="js/config.js"></script>
+<script src="js/account.js"></script>
 <script src="js/version.js"></script>
 <script src="js/main.js"></script>
 </body>

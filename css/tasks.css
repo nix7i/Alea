@@ -33,4 +33,4 @@
 .acv .bar{height:5px}
 .tier-m{--tc:#5cb5ff}.tier-h{--tc:#c78bff}.tier-x{--tc:#ff6b5c}
 .tab .ti{position:relative}
-.tab.badge .ti::after{content:'';position:absolute;top:-1px;right:-3px;width:10px;height:10px;border-radius:50%;background:#ff5a4d;box-shadow:0 0 0 2px rgba(12,14,30,.95)}
+.tab.has-dot .ti::after{content:'';position:absolute;top:-1px;right:-3px;width:10px;height:10px;border-radius:50%;background:#ff5a4d;box-shadow:0 0 0 2px rgba(12,14,30,.95)}
