@@ -60,8 +60,8 @@ function renderBoard(){
     const cur = i===S.cur && !over;
     const name = `<div class="pname"><span>${esc(who(p))}</span>${p.isBot?`<span class="plevel">${LEVEL_LABEL[p.level]}</span>`:''}</div>`;
     if(G.mode==='tenk') return `<div class="pcard${cur?' turn':over?'':' wait'}">${name}<div class="pscore">${fmt(p.score)}</div>
-      <div class="bar"><i style="width:${Math.min(100,p.score/TARGET*100)}%"></i></div>
-      <div class="ptag">${p.onBoard ? fmt(TARGET-p.score)+' to go' : 'Not on the board'}</div></div>`;
+      <div class="bar"><i style="width:${TARGET >= 1e9 ? 0 : Math.min(100,p.score/TARGET*100)}%"></i></div>
+      <div class="ptag">${p.onBoard ? (TARGET >= 1e9 ? 'Endless' : fmt(TARGET-p.score)+' to go') : 'Not on the board'}</div></div>`;
     const val = p.final===null ? (cur ? S.running : '–') : (p.bust ? 'BUST' : p.final);
     const tag = p.final===null ? (cur ? 'Rolling' : 'Waiting') : (p.bust ? 'Rolled a 1' : 'Banked');
     return `<div class="pcard${cur?' turn':over?'':' wait'}${lead===i?' lead':''}">${name}<div class="pscore">${val}</div><div class="ptag">${tag}</div></div>`;
@@ -379,6 +379,7 @@ $('#dice-row').addEventListener('click', e => {
 /* ---------- 14. Menu, rules and quitting mid-game ---------- */
 function quitGame(){
   if(G){ const r = G.resolve; G.resolve = null; const id = G.id; G = null; if(r) r({type:'abort', id}); }
+  if(RUN && RUN.sandbox) RUN = null;                                // leaving a sandbox game re-enables tracking
   closeModal(); show('screen-play');
 }
 $('#g-menu').addEventListener('click', () => {

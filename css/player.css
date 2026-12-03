@@ -42,3 +42,5 @@
 #flash{position:fixed;inset:0;z-index:300;background:#fff;pointer-events:none;opacity:0}
 #flash.go{animation:flashout .7s ease-out forwards}
 @keyframes flashout{0%{opacity:0}18%{opacity:1}100%{opacity:1}}
+
+.pfp.imgdie .skface{position:absolute;left:50%;top:50%;translate:-50% -50%;width:68%;height:68%}

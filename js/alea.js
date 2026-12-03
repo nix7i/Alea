@@ -20,7 +20,7 @@ const runMin = () => Math.max(0, ...runActive().map(i => i.minBank || 0), (fight
 const runTarget = d => Math.max(1500, Math.round(d.raw * (1 + .07 * RUN.heat) / 100) * 100 + d.adj);
 
 /* ---- hooks called by the 10,000 engine (engine.js / tenk.js) ---- */
-function runTint(i){ const c = G && G.s && G.s.players[G.s.cur]; if(!RUN || !c || c.isBot) return ''; const it = runActive().find(x => x.tint && x.tint.includes(i)); return it ? ' ' + it.cls : ''; }
+function runTint(i){ const c = G && G.s && G.s.players[G.s.cur]; if(!RUN || !c || c.isBot) return ''; const it = runActive().find(x => x.tint && x.tint.includes(i)); return it ? ' tinted ' + it.cls : ''; }
 function runDice(d, rnd, hot){ runActive().forEach(it => it.dice && it.dice(d, rnd, hot)); }
 function runPts(p, idx){ runActive().forEach(it => { if(it.pts) p = it.pts(p, idx); }); return p; }
 function runHot(){                                                                  // bonus points for hot dice (and gold from Spark Plug)
@@ -150,6 +150,7 @@ const toShop = () => { G = null; runOffers(true); gearSel = null; show('screen-r
 function runInterest(){ const g = RUN.gold; return rHas('interest') ? Math.min(5, Math.floor(g / 3)) : Math.min(3, Math.floor(g / 5)); }
 function runRoundEnd(S, w){
   const R = RUN, d = R.plan[R.round]; R.inFight = false; render();
+  if(R.sandbox) return sandboxEnd(S, w);
   const again = {label:'New run', primary:true, onClick:() => { G = null; runOpen(); }}, home = {label:'Main menu', onClick:quitGame};
   if(w.isBot){ sfx('lose'); runBest.best = Math.max(runBest.best, R.round); saveJSON('fdh-run', runBest);
     openModal({title:'Run over', quiet:true, body:`<p>${esc(who(w))} reached ${fmt(TARGET)} first. You cleared ${R.round} of ${R.plan.length} rounds${R.heat ? ` on Heat ${R.heat}` : ''}.</p>`, actions:[again, home]}); return; }

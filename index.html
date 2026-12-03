@@ -13,9 +13,11 @@
 <link rel="stylesheet" href="css/desktop.css">
 <link rel="stylesheet" href="css/perf.css">
 <link rel="stylesheet" href="css/theme-alea.css">
+<link rel="stylesheet" href="css/dieskin.css">
 <link rel="stylesheet" href="css/dice3d.css">
 <link rel="stylesheet" href="css/run.css">
 <link rel="stylesheet" href="css/skins.css">
+<link rel="stylesheet" href="css/shop.css">
 <link rel="stylesheet" href="css/hub.css">
 <link rel="stylesheet" href="css/player.css">
 <link rel="stylesheet" href="css/vfx.css">
@@ -69,6 +71,9 @@
     <button class="mode-card play-card" id="btn-online" disabled aria-disabled="true">
       <h3>Online <small class="soon">Coming soon</small></h3><p>Play friends and the world. Needs an account, so it arrives later.</p>
     </button>
+    <button class="mode-card play-card mini" id="btn-sandbox">
+      <h3>Sandbox</h3><p>Practice with any gear and your own rules. Nothing counts.</p>
+    </button>
     <button class="btn" id="btn-tut"><span>How to play</span></button>
   </section>
 
@@ -86,13 +91,10 @@
   </section>
 
   <!-- HUB: SHOP TAB (placeholder) -->
-  <section id="screen-shop" class="screen fit" hidden>
+  <section id="screen-shop" class="screen" hidden>
     <div class="top"><h2>Shop</h2><span class="pill coin-pill" title="Your coins"><i class="coin"></i><b class="coin-n">0</b></span></div>
-    <div class="panel empty-state">
-      <div class="big-ico"><svg class="ico" aria-hidden="true"><use href="#i-tokens"/></svg></div>
-      <h3>Nothing here yet</h3>
-      <p class="empty">Dice skins and crates are coming. Earn coins from tasks and achievements to open them.</p>
-    </div>
+    <div class="seg" id="shop-tabs" role="radiogroup"><button type="button" role="radio" data-v="chests">Chests</button><button type="button" role="radio" data-v="coll">Collection</button></div>
+    <div id="shop-body"></div>
   </section>
 
   <!-- PICK A GAME -->
@@ -138,6 +140,16 @@
     <button class="btn primary big" id="run-go">Start round</button>
   </section>
 
+  <!-- SANDBOX: free play with every Alea item and custom rules. Nothing here counts toward stats, tasks or achievements. -->
+  <section id="screen-sandbox" class="screen" hidden>
+    <div class="top"><button class="btn small ghost" data-go="screen-play">Back</button><h2>Sandbox</h2></div>
+    <p class="sub">Practice mode. Nothing here counts toward stats, tasks, achievements or coins.</p>
+    <div class="panel" id="sb-rules"></div>
+    <h3 class="run-h">Gear <span class="gear-n" id="sb-n"></span><button type="button" class="btn small ghost" id="sb-all">All</button><button type="button" class="btn small ghost" id="sb-none">None</button></h3>
+    <div class="panel"><div class="sb-gear" id="sb-gear"></div><p class="help" id="sb-cap">Tap gear to switch it on. There are no slot limits.</p></div>
+    <button class="btn primary big" id="sb-go">Start sandbox</button>
+  </section>
+
   <section id="screen-user" class="screen" hidden>
     <div class="top"><h2>Player</h2></div>
     <div class="panel profile">
@@ -181,16 +193,6 @@
   <section id="screen-settings" class="screen" hidden>
     <div class="top"><h2>Settings</h2></div>
     <div class="panel">
-      <div class="field"><div class="label" id="lbl-dice">Dice colour</div>
-        <div class="seg" role="radiogroup" aria-labelledby="lbl-dice" data-setting="dice">
-          <button type="button" role="radio" data-v="ivory">Ivory</button>
-          <button type="button" role="radio" data-v="cherry">Cherry</button>
-          <button type="button" role="radio" data-v="ocean">Ocean</button>
-          <button type="button" role="radio" data-v="jade" data-skin="jade" disabled>Jade</button>
-          <button type="button" role="radio" data-v="gold" data-skin="gold" disabled>Gold</button>
-          <button type="button" role="radio" data-v="onyx" data-skin="onyx" disabled>Onyx</button></div>
-        <p class="help">Locked dice colours unlock from achievements (see Stats).</p>
-        <div class="dice-preview" id="dice-preview"></div></div>
       <div class="field"><div class="label" id="lbl-speed">Bot speed</div>
         <div class="seg" role="radiogroup" aria-labelledby="lbl-speed" data-setting="speed">
           <button type="button" role="radio" data-v="slow">Slow</button>
@@ -216,7 +218,8 @@
         <div class="seg" role="radiogroup" aria-labelledby="lbl-d3" data-setting="dice3d">
           <button type="button" role="radio" data-v="true">3D</button>
           <button type="button" role="radio" data-v="false">Flat</button></div>
-        <p class="help">3D dice tumble and bounce. Flat is lighter on slower phones.</p></div>
+        <p class="help">3D dice tumble and bounce. Flat is lighter on slower phones. Pick your dice skin in the Shop.</p>
+        <div class="dice-preview" id="dice-preview"></div></div>
       <div class="field"><div class="label" id="lbl-motion">Dice and effects animation</div>
         <div class="seg" role="radiogroup" aria-labelledby="lbl-motion" data-setting="motion">
           <button type="button" role="radio" data-v="true">On</button>
@@ -301,9 +304,13 @@
 <script src="js/vfx.js"></script>
 <script src="js/alea-data.js"></script>
 <script src="js/alea.js"></script>
+<script src="js/sandbox.js"></script>
 <script src="js/progress.js"></script>
 <script src="js/tasks.js"></script>
 <script src="js/desktop.js"></script>
+<script src="js/skins-data.js"></script>
+<script src="js/shop.js"></script>
+<script src="js/dev.js"></script>
 <script src="js/version.js"></script>
 <script src="js/main.js"></script>
 </body>

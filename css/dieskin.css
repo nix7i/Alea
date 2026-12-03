@@ -1,0 +1,23 @@
+/* ================= COLLECTED DICE SKINS =================
+   js/shop.js sets  :root[data-dieimg="px|sm"]  and  --skimg: a strip of six square faces (1 to 6 left to right).
+   Dice that carry an Alea tint (.tinted) keep their pips so you can still tell them apart.
+   Loaded BEFORE dice3d.css: the highlight rules there (selected, hot, bust ...) have the same weight and still win. */
+:root[data-dieimg] .face{box-shadow:none}
+:root[data-dieimg] .die:not(.tinted):not(.noskin):not(.ghost) .face{background-color:transparent;background-image:var(--skimg);background-size:600% 100%;background-repeat:no-repeat;border-radius:0}
+:root[data-dieimg] .die:not(.tinted):not(.noskin) .face i{display:none}
+:root[data-dieimg] .die:not(.tinted):not(.noskin) .face.f1{background-position:0 0}
+:root[data-dieimg] .die:not(.tinted):not(.noskin) .face.f2{background-position:20% 0}
+:root[data-dieimg] .die:not(.tinted):not(.noskin) .face.f3{background-position:40% 0}
+:root[data-dieimg] .die:not(.tinted):not(.noskin) .face.f4{background-position:60% 0}
+:root[data-dieimg] .die:not(.tinted):not(.noskin) .face.f5{background-position:80% 0}
+:root[data-dieimg] .die:not(.tinted):not(.noskin) .face.f6{background-position:100% 0}
+:root[data-dieimg="px"] .die .face,:root[data-dieimg="px"] .die.flat{image-rendering:pixelated}
+/* the flat (2D) dice, also used by the small dice in the log */
+:root[data-dieimg] .die.flat:not(.tinted):not(.noskin):not(.ghost){background-color:transparent;background-image:var(--skimg);background-size:600% 100%;background-repeat:no-repeat;padding:0}
+:root[data-dieimg] .die.flat:not(.tinted):not(.noskin) i{display:none}
+:root[data-dieimg] .die.flat[data-v="1"]:not(.tinted):not(.noskin){background-position:0 0}
+:root[data-dieimg] .die.flat[data-v="2"]:not(.tinted):not(.noskin){background-position:20% 0}
+:root[data-dieimg] .die.flat[data-v="3"]:not(.tinted):not(.noskin){background-position:40% 0}
+:root[data-dieimg] .die.flat[data-v="4"]:not(.tinted):not(.noskin){background-position:60% 0}
+:root[data-dieimg] .die.flat[data-v="5"]:not(.tinted):not(.noskin){background-position:80% 0}
+:root[data-dieimg] .die.flat[data-v="6"]:not(.tinted):not(.noskin){background-position:100% 0}

@@ -41,7 +41,7 @@ function best(k, v){ if(v > (L[k] || 0)){ L[k] = v; dirty.add(k); } }           
 /* ---- achievements: defined as "ladders" (the same goal at growing targets) ----
    rung = [target, name, tier, extra]   tier: e = easy, m = medium, h = hard, x = insane.  extra can force an id or attach a dice skin reward. */
 const ACH = {};
-const CATS = ['Getting started', 'Games', 'Streaks', 'Wins with style', 'Banking', 'Hot dice', 'Lucky rolls', 'Busts', 'Pig', 'Alea', 'Dedication', 'Tasks and coins'];
+const CATS = ['Getting started', 'Games', 'Streaks', 'Wins with style', 'Banking', 'Hot dice', 'Lucky rolls', 'Busts', 'Pig', 'Alea', 'Collection', 'Dedication', 'Tasks and coins'];
 function ladder(cat, k, desc, rungs){
   rungs.forEach(([t, n, tier, x]) => { const id = (x && x.id) || `${k}_${t}`;
     ACH[id] = {n, d:desc(t), tier, k, t, cat}; if(x && x.skin) ACH[id].skin = x.skin; });
@@ -110,12 +110,19 @@ ladder('Pig', 'pig_busts', one('Bust in Pig', 'Bust % times in Pig'), [[1, 'Snou
 ladder('Pig', 'pig_lostbig', n => `Lose ${n} or more points in a single Pig bust`, [[30, 'Spilt Slop', 'm'], [50, 'Pigsty Disaster', 'h']]);
 
 ladder('Alea', 'alea_runs', one('Start an Alea run', 'Start % Alea runs'), [[1, 'Into the Fire', 'e'], [10, 'Run It Back', 'e'], [50, 'Roguelike Regular', 'm'], [200, 'Rogue Legend', 'h']]);
-ladder('Alea', 'alea_rounds', one('Win a round in Alea', 'Win % rounds in Alea'), [[1, 'First Blood', 'e', {id:'round', skin:'jade'}], [10, 'Round Robin', 'e'], [25, 'Gauntlet Runner', 'm'], [50, 'Round Trip', 'm'], [100, 'Century of Rounds', 'h'], [250, 'Round Table', 'x']]);
-ladder('Alea', 'alea_boss', one('Beat a boss in Alea', 'Beat % bosses in Alea'), [[1, 'Boss Slayer', 'm', {id:'boss', skin:'gold'}], [5, 'Boss Hunter', 'm'], [15, 'Boss Collector', 'h'], [40, 'Boss Farmer', 'x']]);
-ladder('Alea', 'alea_clear', one('Clear a full Alea', 'Clear a full Alea % times'), [[1, 'House Down', 'h', {id:'clear', skin:'onyx'}], [3, 'Hat Trick of Houses', 'h'], [10, 'Demolition Crew', 'x'], [25, 'The House Always Loses', 'x']]);
+ladder('Alea', 'alea_rounds', one('Win a round in Alea', 'Win % rounds in Alea'), [[1, 'First Blood', 'e', {id:'round'}], [10, 'Round Robin', 'e'], [25, 'Gauntlet Runner', 'm'], [50, 'Round Trip', 'm'], [100, 'Century of Rounds', 'h'], [250, 'Round Table', 'x']]);
+ladder('Alea', 'alea_boss', one('Beat a boss in Alea', 'Beat % bosses in Alea'), [[1, 'Boss Slayer', 'm', {id:'boss'}], [5, 'Boss Hunter', 'm'], [15, 'Boss Collector', 'h'], [40, 'Boss Farmer', 'x']]);
+ladder('Alea', 'alea_clear', one('Clear a full Alea', 'Clear a full Alea % times'), [[1, 'House Down', 'h', {id:'clear', skin:'jade'}], [3, 'Hat Trick of Houses', 'h'], [10, 'Demolition Crew', 'x', {skin:'gold'}], [25, 'The House Always Loses', 'x']]);
+ladder('Alea', 'alea_hardclear', n => `Clear Alea on Heat 3 or higher ${n} ${n === 1 ? 'time' : 'times'}`, [[1, 'Turning Up the Heat', 'h'], [3, 'Heat Walker', 'x'], [10, 'Master of the House', 'x', {skin:'onyx'}]]);
 ladder('Alea', 'alea_best', n => `Win ${n} rounds in a single run`, [[3, 'Warming Up', 'e'], [5, 'Deep Run', 'm'], [7, 'Almost Home', 'h']]);
 ladder('Alea', 'alea_gold', n => `Earn ${fmt(n)} gold in Alea`, [[50, 'Pocket Change', 'e'], [250, 'Piggy Bank Raid', 'm'], [1000, 'Gold Digger', 'h'], [5000, 'Dragon Hoard', 'x']]);
 ladder('Alea', 'alea_buy', n => `Buy ${n} items in the Alea shop`, [[5, 'Window Shopper', 'e'], [25, 'Shopaholic', 'm'], [100, 'Retail Therapy', 'h']]);
+ladder('Collection', 'chests', one('Open a chest', 'Open % chests'), [[1, 'Unboxing', 'e'], [10, 'Treasure Hunter', 'e'], [50, 'Chest Fiend', 'm'], [200, 'Locksmith', 'h']]);
+ladder('Collection', 'chest_epic', one('Pull an epic or legendary skin', 'Pull % epic or legendary skins'), [[1, 'Shiny!', 'm'], [10, 'Lucky Streak', 'h']]);
+ladder('Collection', 'chest_leg', one('Pull a legendary skin', 'Pull % legendary skins'), [[1, 'Legend Has It', 'h'], [5, 'Living Legend', 'x']]);
+ladder('Collection', 'chest_dupe', one('Sell a duplicate skin', 'Sell % duplicate skins'), [[1, 'Déjà Vu', 'e'], [25, 'Resale Value', 'm']]);
+ladder('Collection', 'skin_col', n => `Collect ${n} different dice skins`, [[5, 'Starter Set', 'e'], [15, 'Dice Collector', 'm'], [30, 'Dice Hoarder', 'h'], [43, 'Complete Set', 'x']]);
+ladder('Collection', 'skinequip', one('Equip a collected dice skin', 'Equip skins % times'), [[1, 'Fresh Look', 'e']]);
 ladder('Alea', 'alea_heat', n => `Clear Alea on Heat ${n}`, [[1, 'Feeling the Heat', 'h'], [3, 'Scorched', 'x'], [5, 'Inferno', 'x']]);
 ladder('Alea', 'alea_boss_kinds', n => `Beat ${n} different bosses`, [[2, 'Boss Sampler', 'm'], [5, 'Boss Rush', 'h'], [9, 'Know Your Enemy', 'x']]);
 ladder('Alea', 'alea_events', n => `Meet ${n} random events between rounds`, [[1, 'A Stranger Appears', 'e'], [15, 'Wanderer', 'm'], [60, 'Seen It All', 'h']]);
@@ -154,12 +161,13 @@ function flushAch(){                                                // unlock ev
   let guard = 0;
   while(dirty.size && guard++ < 6){ const keys = [...dirty]; dirty.clear(); keys.forEach(k => (BYKEY[k] || []).forEach(id => { if(!ach[id] && (L[k] || 0) >= ACH[id].t) achieve(id); })); }
 }
-function refreshSkins(){ try{ refreshAvatars(); }catch(e){} $$('[data-skin]').forEach(b => { const open = Object.keys(ACH).some(k => ach[k] && ACH[k].skin === b.dataset.skin); b.disabled = !open; }); syncSegs(); }
+function refreshSkins(){ try{ syncStarters(); refreshAvatars(); }catch(e){} $$('[data-skin]').forEach(b => { const open = Object.keys(ACH).some(k => ach[k] && ACH[k].skin === b.dataset.skin); b.disabled = !open; }); syncSegs(); }
 
 /* ---- the event hub ---- */
 const GAME_EV = new Set(['roll', 'keep', 'bank', 'bust', 'hot', 'game', 'pigroll', 'pigbank', 'pigbust', 'time']);   // only counted while a real game (one human vs bots, or Alea) is running
 function track(name, d){
   d = d || {};
+  if(RUN && RUN.sandbox) return;                                  // sandbox games never count for anything
   if(GAME_EV.has(name) && !(G && (RUN || countsForStats()))) return;
   ensureTasks(); touchDay();
   d.mode = d.mode || (RUN ? 'alea' : (G && G.mode) || 'tenk');
@@ -196,7 +204,9 @@ function track(name, d){
       best('streak_best', stats.bestStreak); d.streak = stats.streak; break;
     case 'run': bump('alea_runs'); break;
     case 'round': bump('alea_rounds'); if(d.boss){ bump('alea_boss'); L.bosskinds = L.bosskinds || {}; L.bosskinds[d.bossId] = 1; best('alea_boss_kinds', Object.keys(L.bosskinds).length); } if(d.fast) bump('alea_fast'); best('alea_best', d.roundNo || 0); break;
-    case 'clear': bump('alea_clear'); if(d.heat) best('alea_heat', d.heat); if(d.full) bump('alea_full'); if(d.bare) bump('alea_bare'); break;
+    case 'clear': bump('alea_clear'); if(d.heat) best('alea_heat', d.heat); if(d.heat >= 3) bump('alea_hardclear'); if(d.full) bump('alea_full'); if(d.bare) bump('alea_bare'); break;
+    case 'chest': bump('chests'); if(d.r === 'e' || d.r === 'l') bump('chest_epic'); if(d.r === 'l') bump('chest_leg'); if(d.dupe) bump('chest_dupe'); else best('skin_col', d.owned); break;
+    case 'skinequip': bump('skinequip'); break;
     case 'interest': bump('alea_interest', d.n); break;
     case 'event': bump('alea_events'); break;
     case 'sell': bump('alea_sold'); break;

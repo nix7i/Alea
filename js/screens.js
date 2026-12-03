@@ -27,6 +27,7 @@ function show(id){
   }
   if(id === 'screen-user') renderStats();
   if(id === 'screen-tasks') renderTasks();
+  if(id === 'screen-shop' && typeof renderShop === 'function') renderShop();
   renderSide();
   updateMusic(); if(!(isHub && wasHub)) enterScreen(id); syncSegs(); requestAnimationFrame(fitScreens);
 }
@@ -110,23 +111,28 @@ const AV = {mon:{n:30, cols:10, rows:3, label:'Monsters', groups:[['Main charact
 const SKIN_VARS = {ivory:['#fbf5e6','#1d2144','#d6453d'], cherry:['#d6453d','#fff7e8','#fff7e8'], ocean:['#3f7fd9','#f4f9ff','#ffd166'],
                    jade:['#3fae8a','#f4fff9','#ffd166'], gold:['#f5b82e','#2a1c00','#e63946'], onyx:['#2b2f48','#f5f0e0','#e63946']};
 const SKIN_LABEL = {ivory:'Ivory', cherry:'Cherry', ocean:'Ocean', jade:'Jade', gold:'Gold', onyx:'Onyx'};
-// Ivory, Cherry and Ocean are always yours. Jade, Gold and Onyx appear only once an achievement has unlocked them.
-const ownedSkins = () => ['ivory', 'cherry', 'ocean'].concat(['jade', 'gold', 'onyx'].filter(k => Object.keys(ACH).some(a => ach[a] && ACH[a].skin === k)));
+// Every skin you own in the Shop (the six starter colours and everything from chests) can be a profile picture.
+const shopReady = () => typeof SH !== 'undefined' && typeof SKIN_BY !== 'undefined';
+const SKIN_ORDER = 'sleruc';                                       // starter, legendary, epic, rare, uncommon, common
+const ownedSkins = () => shopReady() ? SKINS.filter(s => SH.own.includes(s.id)).sort((a, b) => SKIN_ORDER.indexOf(a.r) - SKIN_ORDER.indexOf(b.r)).map(s => s.id) : ['c_ivory'];
 let profile = loadJSON('fdh-profile', {avatar:'die:ivory:6'});
 function parseAvatar(code){
   const p = String(code || '').split(':');
-  if(p[0] === 'die' && SKIN_VARS[p[1]] && ownedSkins().includes(p[1])) return {kind:'die', skin:p[1], n:Math.min(6, Math.max(1, +p[2] || 6))};
+  if(p[0] === 'die'){ const id = SKIN_VARS[p[1]] ? 'c_' + p[1] : p[1];                    // older saves said die:ivory:6
+    if(ownedSkins().includes(id)) return {kind:'die', skin:id, n:Math.min(6, Math.max(1, +p[2] || 6))}; }
   if(AV[p[0]] && +p[1] >= 0 && +p[1] < AV[p[0]].n) return {kind:p[0], i:+p[1]};
-  return {kind:'die', skin:'ivory', n:6};
+  return {kind:'die', skin:'c_ivory', n:6};
 }
 function avatarHTML(code, size){
   const a = parseAvatar(code), sz = `--s:${size}px`;
-  if(a.kind === 'die'){ const v = SKIN_VARS[a.skin]; return `<span class="pfp dpfp" style="${sz};--die-bg:${v[0]};--pip:${v[1]};--pip-one:${v[2]}"><span class="die flat" aria-hidden="true">${pipsHTML(a.n)}</span></span>`; }
+  if(a.kind === 'die'){ const sk = shopReady() && SKIN_BY[a.skin];
+    if(sk && !sk.color) return `<span class="pfp dpfp imgdie" style="${sz};--die-bg:#3a3f6a">${skFace(sk, a.n)}</span>`;          // a collected picture skin
+    const v = SKIN_VARS[sk ? sk.color : 'ivory']; return `<span class="pfp dpfp" style="${sz};--die-bg:${v[0]};--pip:${v[1]};--pip-one:${v[2]}"><span class="die flat noskin" aria-hidden="true">${pipsHTML(a.n)}</span></span>`; }
   const S = AV[a.kind];
   return `<span class="pfp" style="${sz}"><span class="pi ${a.kind}" style="--cols:${S.cols};--rows:${S.rows};--c:${a.i % S.cols};--r:${Math.floor(a.i / S.cols)}"></span></span>`;
 }
 function refreshAvatars(){
-  if(!parseAvatar(profile.avatar) || parseAvatar(profile.avatar).kind === 'die' && !profile.avatar.startsWith('die:' + parseAvatar(profile.avatar).skin)) profile.avatar = 'die:ivory:6';
+  const pa = parseAvatar(profile.avatar); if(shopReady() && pa.kind === 'die' && profile.avatar !== `die:${pa.skin}:${pa.n}`){ profile.avatar = `die:${pa.skin}:${pa.n}`; saveJSON('fdh-profile', profile); }   // also upgrades old codes
   const big = $('#pfp-big'); if(big) big.innerHTML = avatarHTML(profile.avatar, 92);
   const ti = $('.tab[data-tab="screen-user"] .ti'); if(ti) ti.innerHTML = avatarHTML(profile.avatar, 28);
 }
@@ -137,10 +143,11 @@ let pickTab = 'dice';
 function pickRender(){
   const cur = parseAvatar(profile.avatar), num = cur.kind === 'die' ? cur.n : 6;
   $('#pick-prev').innerHTML = avatarHTML(profile.avatar, 64);
-  $('#pick-name').textContent = cur.kind === 'die' ? `${SKIN_LABEL[cur.skin]} die, showing ${cur.n}` : `${AV[cur.kind].label} #${cur.i + 1}`;
+  $('#pick-name').textContent = cur.kind === 'die' ? `${shopReady() ? SKIN_BY[cur.skin].name : 'Ivory'} die, showing ${cur.n}` : `${AV[cur.kind].label} #${cur.i + 1}`;
   $$('#pick-tabs button').forEach(b => { const on = b.dataset.pk === pickTab; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
   let h = '';
-  if(pickTab === 'dice') h = ownedSkins().map(k => { const code = `die:${k}:${num}`; return `<button type="button" class="pfp-tile${cur.kind === 'die' && cur.skin === k ? ' sel' : ''}" data-av="${code}" aria-label="${SKIN_LABEL[k]} die">${avatarHTML(code, 54)}<span class="cap">${SKIN_LABEL[k]}</span></button>`; }).join('');
+  if(pickTab === 'dice'){ let lastR = ''; h = ownedSkins().map(k => { const sk = SKIN_BY[k], code = `die:${k}:${num}`, head = sk.r !== lastR ? `<p class="pfp-h">${RNAME[sk.r]}</p>` : ''; lastR = sk.r;
+    return head + `<button type="button" class="pfp-tile${cur.kind === 'die' && cur.skin === k ? ' sel' : ''}" data-av="${code}" aria-label="${esc(sk.name)} die">${avatarHTML(code, 54)}<span class="cap">${esc(sk.name)}</span></button>`; }).join(''); }
   else { const S = AV[pickTab]; for(let i = 0; i < S.n; i++){ const gh = S.groups && S.groups.find(g => g[1] === i); if(gh) h += `<p class="pfp-h">${gh[0]}</p>`; const code = `${pickTab}:${i}`; h += `<button type="button" class="pfp-tile${profile.avatar === code ? ' sel' : ''}" data-av="${code}" aria-label="${S.label} ${i + 1}">${avatarHTML(code, 54)}</button>`; } }
   $('#pick-grid').innerHTML = h;
   const nb = $('#pick-num'); nb.hidden = cur.kind !== 'die'; $('#pick-sel').value = String(num);
