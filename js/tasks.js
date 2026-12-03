@@ -116,7 +116,8 @@ function coinBurst(el){
 function claimTask(kind, i, el){
   ensureTasks(); const list = kind === 'd' ? T.d : T.w, t = list[i];
   if(!t || t.claimed || t.prog < t.n) return;
-  t.claimed = true; addCoins(t.c); bump(kind === 'd' ? 'tasks_daily' : 'tasks_weekly');
+  t.claimed = true; addCoins(t.c); bump(kind === 'd' ? 'tasks_daily' : 'tasks_weekly'); gainXP(kind === 'd' ? XP_GAIN.daily : XP_GAIN.weekly);
+  if(kind === 'w'){ grantChest('wood'); toast('Weekly task reward: a Wooden Chest (see Inventory)'); }
   if(el) coinBurst(el);
   if(kind === 'd') taskEvent('dailydone', {});
   flushAch(); saveTasks(); updateBadge(); renderTasks();
@@ -124,6 +125,7 @@ function claimTask(kind, i, el){
 function claimBonus(kind, el){
   const list = kind === 'd' ? T.d : T.w; if(!list.every(t => t.claimed) || (kind === 'd' ? T.dbonus : T.wbonus)) return;
   if(kind === 'd') T.dbonus = true; else T.wbonus = true;
+  gainXP(kind === 'd' ? XP_GAIN.dbonus : XP_GAIN.wbonus); grantChest(kind === 'd' ? 'wood' : 'iron'); toast(`Bonus reward: a ${kind === 'd' ? 'Wooden' : 'Iron'} Chest (see Inventory)`);
   addCoins(kind === 'd' ? DAILY_BONUS : WEEKLY_BONUS); bump(kind === 'd' ? 'perfect_days' : 'perfect_weeks');
   if(el) coinBurst(el);
   flushAch(); saveTasks(); updateBadge(); renderTasks();
@@ -159,7 +161,7 @@ function renderTasks(){
   const now = new Date(), midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1), nextWeek = new Date(weekStart().getTime() + 7 * 864e5);
   $('#daily-body').innerHTML = `<p class="reset-in">New tasks in ${until(midnight - now)}${T.swaps < 1 ? ' · one free swap today' : ''}</p>` + T.d.map((t, i) => taskCard('d', t, i)).join('') + bonusCard('d');
   $('#weekly-body').innerHTML = `<p class="reset-in">New tasks in ${until(nextWeek - now)}</p>` + T.w.map((t, i) => taskCard('w', t, i)).join('') + bonusCard('w');
-  renderAch(); updateBadge(); updateCoinUI();
+  renderAch(); updateBadge(); updateCoinUI(); try{ renderXPBar(); }catch(e){}
 }
 $('#screen-tasks').addEventListener('click', e => {
   const c = e.target.closest('[data-claim]'), s = e.target.closest('[data-swap]'), b = e.target.closest('[data-bonus]'), f = e.target.closest('[data-af]');

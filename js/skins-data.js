@@ -43,4 +43,9 @@ const SKINS = [{"id":"px_red","name":"Pixel Red","r":"c","px":1,"pack":"PixelDic
   {"id":"lens_red","name":"Lens Red","r":"u","px":0,"pack":"DiceSprites1"},
   {"id":"num_red","name":"Numeral Red","r":"r","px":0,"pack":"DiceSprites1"},
   {"id":"lens_yellow","name":"Lens Yellow","r":"u","px":0,"pack":"DiceSprites1"},
-  {"id":"num_yellow","name":"Numeral Yellow","r":"r","px":0,"pack":"DiceSprites1"}];
+  {"id":"num_yellow","name":"Numeral Yellow","r":"r","px":0,"pack":"DiceSprites1"},
+  {"id":"p_aqua","name":"Aqua Gloss","r":"r","px":0,"pack":"DiceSprites1 (recolour)","pass":10},
+  {"id":"p_violet","name":"Violet Gloss","r":"e","px":0,"pack":"DiceSprites1 (recolour)","pass":20},
+  {"id":"p_sunset","name":"Sunset Gloss","r":"e","px":0,"pack":"DiceSprites1 (recolour)","pass":30},
+  {"id":"p_mint","name":"Mint Orbs","r":"e","px":0,"pack":"DiceSprites1 (recolour)","pass":40},
+  {"id":"p_rose","name":"Rose Gold","r":"l","px":0,"pack":"DiceSprites1 (recolour)","pass":50}];

@@ -53,6 +53,13 @@ for i, (sid, nm, rar) in enumerate([('chrome', 'Chrome', 'r'), ('obsidian', 'Obs
 uno = load('DiceSprites1/UnoInspiredDice1.png'); one = load('DiceSprites1/OneO_Dice.png')
 for c, (nm, k) in enumerate([('Green', 'green'), ('Blue', 'blue'), ('Red', 'red'), ('Yellow', 'yellow')]):
     add('lens_' + k, 'Lens ' + nm, 'u', 0, 'DiceSprites1', col(uno, c * 60, 0, 60, 60)); add('num_' + k, 'Numeral ' + nm, 'r', 0, 'DiceSprites1', col(one, c * 60, 0, 60, 60))
+# Battle pass exclusives: recolours of existing strips (hue shifted). 'pass' = the pass level that gives the skin. They never drop from chests.
+def recolour(src, sid, name, rar, shift, lvl, px=0):
+    im = Image.open(os.path.join(OUT, src + '.png')).convert('RGBA'); a = im.getchannel('A'); h, sat, v = im.convert('RGB').convert('HSV').split()
+    h = h.point(lambda x: (x + shift) % 256); out = Image.merge('HSV', (h, sat, v)).convert('RGB').convert('RGBA'); out.putalpha(a)
+    out.save(os.path.join(OUT, sid + '.png'), optimize=True); SK.append({'id': sid, 'name': name, 'r': rar, 'px': px, 'pack': 'DiceSprites1 (recolour)', 'pass': lvl})
+recolour('g_green', 'p_aqua', 'Aqua Gloss', 'r', 43, 10); recolour('g_blue', 'p_violet', 'Violet Gloss', 'e', 22, 20); recolour('g_red', 'p_sunset', 'Sunset Gloss', 'e', 14, 30)
+recolour('o_green', 'p_mint', 'Mint Orbs', 'e', 30, 40); recolour('g_gold', 'p_rose', 'Rose Gold', 'l', -32, 50)
 json.dump(SK, open('/tmp/skins.json', 'w'))
 # Chests: per tier 5 idle frames + 5 opening frames, each 48x32, as one 480x32 strip
 CH = os.path.join(ROOT, 'assets/img/chests'); os.makedirs(CH, exist_ok=True)

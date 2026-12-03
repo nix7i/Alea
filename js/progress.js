@@ -155,6 +155,7 @@ function achieve(id){
   const a = ACH[id], c = TIER[a.tier].c; addCoins(c);
   toast(`Achievement: ${a.n} · +${c} coins${a.skin ? ` · ${SKIN_NAME[a.skin]} dice unlocked` : ''}`);
   sfx('achieve'); try{ stagePulse(PULSE.violet, .6); }catch(e){} vfx('gem', FR.x + FR.w/2, FR.y + 64, {scale:3, add:true}); sparks(FR.x + FR.w/2, FR.y + 64, 14, 'p_spark', GOLD, {speed:240});
+  try{ gainXP(XP_ACH[a.tier]); }catch(e){}
   refreshSkins(); if(!$('#screen-tasks').hidden) renderAch();
 }
 function flushAch(){                                                // unlock everything whose counter reached its target
@@ -218,6 +219,7 @@ function track(name, d){
     default: bump(name);                                            // tutorial, pfp, rules, setting, logo, swaps ...
   }
   flushAch(); taskEvent(name, d); lifeSave();
+  try{ xpEvent(name, d); }catch(e){}
   try{ deskEvent(name, d); }catch(e){}
 }
 // Counts the day you played, and how many days in a row.

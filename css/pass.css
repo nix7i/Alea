@@ -1,0 +1,14 @@
+/* level bar on the Tasks screen and the Battle Pass list */
+.xpbar{display:flex;align-items:center;gap:12px;width:100%;margin:2px 0 10px;padding:10px 12px;border-radius:16px;border:2px solid var(--line);background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 16%,var(--bg)),var(--bg));color:inherit;font:inherit;text-align:left;cursor:pointer}
+.xp-lv{display:grid;place-items:center;min-width:52px;height:52px;border-radius:14px;background:var(--accent);color:#2a1c00;line-height:1}.xp-lv small{font:700 .5rem var(--font-body);letter-spacing:.08em}.xp-lv b{font:800 1.4rem var(--font-body)}
+.xp-mid{flex:1;min-width:0;display:grid;gap:5px}.xp-mid small{font-size:.72rem;color:var(--muted)}
+.xp-track{height:10px;border-radius:6px;background:color-mix(in srgb,var(--line) 70%,transparent);overflow:hidden}.xp-track i{display:block;height:100%;border-radius:6px;background:var(--accent);transition:width .5s}
+.xp-ready{color:var(--accent)}.xp-go{font-size:1.8rem;opacity:.6;line-height:1}
+.pass-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:4px 0 10px}.pass-top small{opacity:.7;margin-left:6px}
+#pass-list{display:grid;gap:8px;padding-bottom:20px}
+.pl{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;border:2px solid var(--line);background:var(--bg)}
+.pl-n{min-width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font:800 .85rem var(--font-body);background:color-mix(in srgb,var(--line) 70%,transparent)}
+.pl-art{width:64px;height:44px;display:grid;place-items:center;flex:none}.pl-art .skface{transform:scale(.7)}
+.pl-txt{flex:1;min-width:0;display:grid}.pl-txt small{font-size:.7rem;color:var(--muted)}.pl-st{font-size:.72rem;color:var(--muted);text-align:right}
+.pl.lock{opacity:.6}.pl.next{opacity:1;border-style:dashed}.pl.open{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 30%,transparent)}.pl.open .pl-n{background:var(--accent);color:#2a1c00}
+.pl.done{opacity:.55}.pl.big{background:linear-gradient(135deg,color-mix(in srgb,#f2b84b 20%,var(--bg)),var(--bg))}

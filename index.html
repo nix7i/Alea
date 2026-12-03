@@ -21,6 +21,7 @@
 <link rel="stylesheet" href="css/hub.css">
 <link rel="stylesheet" href="css/player.css">
 <link rel="stylesheet" href="css/vfx.css">
+<link rel="stylesheet" href="css/pass.css">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
@@ -77,9 +78,17 @@
     <button class="btn" id="btn-tut"><span>How to play</span></button>
   </section>
 
+  <!-- BATTLE PASS (opened from the level bar in Tasks) -->
+  <section id="screen-pass" class="screen" hidden>
+    <div class="top"><button class="btn small ghost" data-go="screen-tasks">Back</button><h2>Battle Pass</h2><span class="pill coin-pill"><i class="coin"></i><b class="coin-n">0</b></span></div>
+    <div class="pass-top"><span id="pass-sum"></span><button type="button" class="btn small" id="pass-all">Claim all</button></div>
+    <div id="pass-list"></div>
+  </section>
+
   <!-- HUB: TASKS TAB (achievements for now) -->
   <section id="screen-tasks" class="screen" hidden>
     <div class="top"><h2>Tasks</h2><span class="pill coin-pill" title="Your coins"><i class="coin"></i><b class="coin-n">0</b></span></div>
+    <button type="button" class="xpbar" id="xpbar" aria-label="Open the battle pass"></button>
     <div class="subtabs" role="tablist" aria-label="Task types">
       <button type="button" role="tab" data-sub="daily">Daily</button>
       <button type="button" role="tab" data-sub="weekly">Weekly</button>
@@ -93,7 +102,7 @@
   <!-- HUB: SHOP TAB (placeholder) -->
   <section id="screen-shop" class="screen" hidden>
     <div class="top"><h2>Shop</h2><span class="pill coin-pill" title="Your coins"><i class="coin"></i><b class="coin-n">0</b></span></div>
-    <div class="seg" id="shop-tabs" role="radiogroup"><button type="button" role="radio" data-v="chests">Chests</button><button type="button" role="radio" data-v="coll">Collection</button></div>
+    <div class="seg" id="shop-tabs" role="radiogroup"><button type="button" role="radio" data-v="chests">Chests</button><button type="button" role="radio" data-v="coll">Inventory</button></div>
     <div id="shop-body"></div>
   </section>
 
@@ -310,6 +319,7 @@
 <script src="js/desktop.js"></script>
 <script src="js/skins-data.js"></script>
 <script src="js/shop.js"></script>
+<script src="js/xp.js"></script>
 <script src="js/dev.js"></script>
 <script src="js/version.js"></script>
 <script src="js/main.js"></script>

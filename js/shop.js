@@ -18,9 +18,10 @@ const CHESTS = [
 // The six starter dice colours: always owned, never drop from chests. 'color' is the key used by the colour themes in css (data-dice).
 const STARTERS = [['ivory', 'Ivory'], ['cherry', 'Cherry'], ['ocean', 'Ocean'], ['jade', 'Jade'], ['gold', 'Gold'], ['onyx', 'Onyx']].map(([k, n]) => ({id:'c_' + k, name:n, r:'s', color:k}));
 SKINS.unshift(...STARTERS);
-const CHEST_SKINS = SKINS.filter(s => s.r !== 's');
+const CHEST_SKINS = SKINS.filter(s => s.r !== 's' && !s.pass);       // skins with a 'pass' level come from the battle pass only, never from chests
 const SKIN_BY = {}; SKINS.forEach(s => { SKIN_BY[s.id] = s; });
-let SH = Object.assign({own:[], eq:''}, loadJSON('fdh-skins', {}));
+let SH = Object.assign({own:[], eq:'', inv:{}}, loadJSON('fdh-skins', {}));   // inv = chests you own and haven't opened yet, e.g. {wood:2}
+if(!SH.inv || typeof SH.inv !== 'object') SH.inv = {};
 SH.own = SH.own.filter(id => SKIN_BY[id]);
 // Ivory, Cherry and Ocean are always yours. Jade, Gold and Onyx are earned from Alea achievements (the ones with a 'skin' tag in progress.js).
 const earnedStarter = k => Object.keys(ACH).some(a => ach[a] && ACH[a].skin === k);
@@ -49,14 +50,19 @@ const skFace = (s, n = 6) => `<span class="skface${s.px ? ' px' : ''}" style="--
 
 /* ---- picking a result ---- */
 function pickRarity(odds){ let t = rng() * RORDER.reduce((a, r) => a + odds[r], 0); for(const r of RORDER){ t -= odds[r]; if(t < 0 && odds[r] > 0) return r; } return RORDER.find(r => odds[r] > 0); }
-const pickSkin = r => { const p = SKINS.filter(s => s.r === r); return p[Math.floor(rng() * p.length)]; };
+const pickSkin = r => { const p = SKINS.filter(s => s.r === r && !s.pass); return p[Math.floor(rng() * p.length)]; };
+
+/* ---- chest inventory: chests from tasks and the battle pass wait here until you open them (free) ---- */
+const invCount = () => CHESTS.reduce((n, c) => n + (SH.inv[c.id] || 0), 0);
+function grantChest(cid, n = 1){ if(!CHESTS.some(c => c.id === cid)) return; SH.inv[cid] = (SH.inv[cid] || 0) + n; shSave(); try{ renderShop(); }catch(e){} }
+function grantSkin(id){ if(!SKIN_BY[id] || SH.own.includes(id)) return false; SH.own.push(id); shSave(); try{ renderShop(); refreshAvatars(); }catch(e){} return true; }
 
 /* ---- the Shop screen ---- */
 let shopTab = 'chests';
 function renderShop(){
   const el = $('#shop-body'); if(!el) return;
   $$('#shop-tabs button').forEach(b => b.setAttribute('aria-checked', String(b.dataset.v === shopTab)));
-  $('#shop-tabs [data-v="coll"]').textContent = `Collection ${SH.own.filter(id => !SKIN_BY[id].color).length}/${CHEST_SKINS.length}`;
+  $('#shop-tabs [data-v="coll"]').textContent = `Inventory${invCount() ? ' (' + invCount() + ')' : ''}`;
   el.innerHTML = shopTab === 'chests' ? chestsHTML() : collectionHTML(); syncSegs(); requestAnimationFrame(syncSegs);
 }
 function chestsHTML(){
@@ -68,32 +74,38 @@ function chestsHTML(){
 }
 function collectionHTML(){
   const got = SH.own.filter(id => !SKIN_BY[id].color).length;
-  return `<div class="coll-top"><b>${got} of ${CHEST_SKINS.length} chest skins</b><button type="button" class="btn small ${SH.eq === 'c_ivory' ? 'primary' : 'ghost'}" data-equip="">Use basic dice</button></div>` +
-    SKIN_ORDER.split('').map(r => { const list = SKINS.filter(s => s.r === r), n = list.filter(s => SH.own.includes(s.id)).length;
+  const mine = CHESTS.filter(c => SH.inv[c.id] > 0);
+  const inv = `<h4 class="coll-h" style="--c:#f2b84b">Your chests <small>${invCount()}</small></h4>` + (mine.length ? `<div class="inv-row">${mine.map(c => `<button type="button" class="inv-chest" style="--glow:${c.glow}" data-free="${c.id}"><span class="chest idle" style="--cu:url('${chestURL(c.id)}');--cs:1.6"></span><b>${c.name}</b><em>x${SH.inv[c.id]}</em><small>Tap to open</small></button>`).join('')}</div>` : '<p class="sub">No chests waiting. Complete tasks and climb the battle pass to earn them.</p>');
+  const pass = SKINS.filter(s => s.pass).sort((a, b) => a.pass - b.pass);
+  const passHTML = `<h4 class="coll-h" style="--c:#f2b84b">Battle pass <small>${pass.filter(s => SH.own.includes(s.id)).length}/${pass.length}</small></h4><div class="coll-grid">${pass.map(s => { const own = SH.own.includes(s.id);
+    return `<button type="button" class="sk r-${s.r}${own ? '' : ' locked'}${SH.eq === s.id ? ' eq' : ''}" style="--c:${RCOL[s.r]}" data-sk="${s.id}" aria-label="${own ? esc(s.name) : 'Locked skin'}">${skFace(s)}<span>${own ? esc(s.name) : 'Level ' + s.pass}</span>${SH.eq === s.id ? '<em>On</em>' : ''}</button>`; }).join('')}</div>`;
+  return inv + `<div class="coll-top"><b>${got} of ${CHEST_SKINS.length} chest skins</b></div>` +
+    SKIN_ORDER.split('').map(r => { const list = SKINS.filter(s => s.r === r && !s.pass), n = list.filter(s => SH.own.includes(s.id)).length;
       return `<h4 class="coll-h" style="--c:${RCOL[r]}">${RNAME[r]} <small>${n}/${list.length}</small></h4><div class="coll-grid">${list.map(s => { const own = SH.own.includes(s.id);
-        return `<button type="button" class="sk r-${r}${own ? '' : ' locked'}${SH.eq === s.id ? ' eq' : ''}" data-sk="${s.id}" aria-label="${own ? esc(s.name) : 'Locked skin'}">${s.color ? `<span class="skdie">${colorDie(s.color, 5, 40)}</span>` : skFace(s)}<span>${own ? esc(s.name) : '???'}</span>${SH.eq === s.id ? '<em>On</em>' : ''}</button>`; }).join('')}</div>`; }).join('');
+        return `<button type="button" class="sk r-${r}${own ? '' : ' locked'}${SH.eq === s.id ? ' eq' : ''}" data-sk="${s.id}" aria-label="${own ? esc(s.name) : 'Locked skin'}">${s.color ? `<span class="skdie">${colorDie(s.color, 5, 40)}</span>` : skFace(s)}<span>${own ? esc(s.name) : '???'}</span>${SH.eq === s.id ? '<em>On</em>' : ''}</button>`; }).join('')}</div>`; }).join('') + passHTML;
 }
 function skinModal(id){
   const s = SKIN_BY[id], own = SH.own.includes(id), home = homeChest(s.r);
   const chests = CHESTS.filter(c => c.odds[s.r] > 0).map(c => c.name).join(', ');
   if(!own && s.color){ const a = Object.values(ACH).find(x => x.skin === s.color); openModal({title:`${s.name} dice`, quiet:true, body:`<p>Locked. Unlock it with the achievement <b>${esc(a ? a.n : '')}</b>: ${esc(a ? a.d : '')}.</p>`, actions:[{label:'OK', primary:true}]}); return; }
+  if(!own && s.pass){ openModal({title:s.name, quiet:true, body:`<p>Battle pass reward. Reach <b>level ${s.pass}</b> and claim it.</p>`, actions:[{label:'OK', primary:true}]}); return; }
   if(!own){ openModal({title:'Locked skin', quiet:true, body:`<p><b style="color:${RCOL[s.r]}">${RNAME[s.r]}</b> skin. Found in: ${esc(chests)}.</p>`, actions:[{label:'OK', primary:true}]}); return; }
-  openModal({title:s.name, quiet:true, body:`<p><b style="color:${RCOL[s.r]}">${RNAME[s.r]}</b> skin. ${s.color ? 'Always yours.' : `A duplicate sells for ${fmt(SELL[s.r])} coins.`}</p><div class="faces6">${[1, 2, 3, 4, 5, 6].map(n => s.color ? `<span class="skdie">${colorDie(s.color, n, 40)}</span>` : skFace(s, n)).join('')}</div>`,
+  openModal({title:s.name, quiet:true, body:`<p><b style="color:${RCOL[s.r]}">${RNAME[s.r]}</b> skin. ${s.color ? 'Always yours.' : s.pass ? 'Battle pass exclusive.' : `A duplicate sells for ${fmt(SELL[s.r])} coins.`}</p><div class="faces6">${[1, 2, 3, 4, 5, 6].map(n => s.color ? `<span class="skdie">${colorDie(s.color, n, 40)}</span>` : skFace(s, n)).join('')}</div>`,
     actions:[{label:SH.eq === id ? 'Equipped' : 'Equip', primary:true, onClick:() => { SH.eq = id; shSave(); applyDieSkin(); sfx('pick'); track('skinequip'); renderShop(); }}, {label:'Close'}]});
 }
 $('#screen-shop').addEventListener('click', e => {
   const t = e.target.closest('#shop-tabs button'); if(t){ sfx('tick'); shopTab = t.dataset.v; renderShop(); return; }
   const o = e.target.closest('[data-open]'); if(o && !o.disabled){ openChest(o.dataset.open); return; }
-  const q = e.target.closest('[data-equip]'); if(q){ SH.eq = 'c_ivory'; shSave(); applyDieSkin(); sfx('pick'); renderShop(); return; }
+  const f = e.target.closest('[data-free]'); if(f){ openChest(f.dataset.free, true); return; }
   const k = e.target.closest('[data-sk]'); if(k){ sfx('tick'); skinModal(k.dataset.sk); }
 });
 
 /* ---- opening a chest ---- */
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let opening = false;
-async function openChest(cid){
-  const c = CHESTS.find(x => x.id === cid); if(opening || !c || L.coins < c.cost) return; opening = true;
-  L.coins -= c.cost; const r = pickRarity(c.odds), skin = pickSkin(r), dupe = SH.own.includes(skin.id), refund = dupe ? SELL[r] : 0;
+async function openChest(cid, free){
+  const c = CHESTS.find(x => x.id === cid); if(opening || !c) return; if(free ? !(SH.inv[cid] > 0) : L.coins < c.cost) return; opening = true;
+  if(free) SH.inv[cid]--; else L.coins -= c.cost; const r = pickRarity(c.odds), skin = pickSkin(r), dupe = SH.own.includes(skin.id), refund = dupe ? SELL[r] : 0;
   if(dupe) L.coins += refund; else SH.own.push(skin.id);
   updateCoinUI(); lifeSave(); shSave(); track('chest', {tier:cid, r, dupe, owned:SH.own.filter(id => !SKIN_BY[id].color).length});          // everything is saved BEFORE the show starts
   const ov = document.createElement('div'); ov.className = 'cfx'; ov.style.setProperty('--glow', c.glow);
@@ -120,10 +132,10 @@ async function openChest(cid){
   reel.hidden = true; const res = $('.cfx-res', ov); res.hidden = false; res.style.setProperty('--c', RCOL[r]);
   res.innerHTML = `<small class="rar">${RNAME[r]}</small><h2>${esc(skin.name)}</h2><div class="faces6">${[1, 2, 3, 4, 5, 6].map(n => skFace(skin, n)).join('')}</div>
     <p class="${dupe ? 'dup' : 'new'}">${dupe ? `Duplicate, sold for <b>+${fmt(refund)}</b> coins` : 'NEW SKIN!'}</p>
-    <div class="cfx-act">${dupe ? '' : '<button type="button" class="btn primary" data-a="eq">Equip</button>'}<button type="button" class="btn${L.coins >= c.cost ? '' : ' ghost'}" data-a="again"${L.coins >= c.cost ? '' : ' disabled'}>Open another <i class="coin"></i>${fmt(c.cost)}</button><button type="button" class="btn ghost" data-a="x">Done</button></div>`;
+    <div class="cfx-act">${dupe ? '' : '<button type="button" class="btn primary" data-a="eq">Equip</button>'}${free ? (SH.inv[cid] > 0 ? `<button type="button" class="btn" data-a="again">Open another (${SH.inv[cid]} left)</button>` : '') : `<button type="button" class="btn${L.coins >= c.cost ? '' : ' ghost'}" data-a="again"${L.coins >= c.cost ? '' : ' disabled'}>Open another <i class="coin"></i>${fmt(c.cost)}</button>`}<button type="button" class="btn ghost" data-a="x">Done</button></div>`;
   res.classList.add('pop');
   res.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if(!b || b.disabled) return; const a = b.dataset.a;
     if(a === 'eq'){ SH.eq = skin.id; shSave(); applyDieSkin(); sfx('pick'); b.textContent = 'Equipped'; b.disabled = true; return; }
-    ov.classList.remove('on'); setTimeout(() => { ov.remove(); opening = false; renderShop(); if(a === 'again') openChest(cid); }, 250); });
+    ov.classList.remove('on'); setTimeout(() => { ov.remove(); opening = false; renderShop(); if(a === 'again') openChest(cid, free); }, 250); });
 }
 applyDieSkin(); renderShop(); try{ refreshAvatars(); }catch(e){}
