@@ -49,3 +49,10 @@ npm start         # then open http://localhost:3000
 ## How passwords are kept safe
 Passwords are never stored. The server keeps only a bcrypt hash (a one-way scramble), the connection is HTTPS on Render, and login attempts are rate limited (8 tries per username per 10 minutes, 20 per visitor).
 Login tokens last 30 days and live only on the player's device.
+
+## Cloud saves and deleting accounts (v1.6)
+- Your progress (coins, skins, chests, XP, achievements, tasks, stats, profile) is copied to your account every few seconds while you are signed in, and loaded when you sign in on another device.
+- Signing out clears the progress from that device (it is safe in your account). Volume and display settings stay.
+- If an account has a save AND the device has different progress, the game asks which to keep.
+- **Delete account** (Player tab) asks for the password, then removes the account and its save. The owner account cannot be deleted from the game.
+- No new Render settings are needed. The server creates its new `saves` table by itself on the next deploy.

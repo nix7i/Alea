@@ -178,7 +178,7 @@ function resetStep1(){
 }
 function resetStep2(){
   openModal({title:'Last chance', body:`<p><b>Are you REALLY sure you want to trash ALL of your save data?</b></p>
-    <ul class="reset-list"><li>Stats and game history</li><li>Achievements and unlocked dice colours</li><li>Your name and profile picture</li><li>All settings</li></ul>
+    <ul class="reset-list"><li>Stats and game history</li>${typeof ACCT !== 'undefined' && ACCT ? '<li>Your cloud save too, because you are signed in</li>' : ''}<li>Achievements and unlocked dice colours</li><li>Your name and profile picture</li><li>All settings</li></ul>
     <button type="button" class="btn danger hold" id="hold-reset"><span class="fill"></span><span class="lbl">Hold to trash everything</span></button>`,
     actions:[{label:'No! Keep everything', primary:true}]});
   const b = $('#hold-reset'), fill = $('.fill', b); let t0 = 0, raf = 0;
@@ -203,7 +203,7 @@ function scream(){
 function nukeData(){
   window.__nuked = true;                          // stop the tracker re-saving anything after the wipe
   // wipe first, so even closing the tab mid-explosion leaves nothing behind
-  try{ Object.keys(localStorage).filter(k => k.startsWith('fdh-')).forEach(k => localStorage.removeItem(k)); }catch(e){}
+  try{ Object.keys(localStorage).filter(k => k.startsWith('fdh-') && !['fdh-acct', 'fdh-sync'].includes(k)).forEach(k => localStorage.removeItem(k)); }catch(e){}
   document.body.classList.add('nuke'); sfx('nuke'); scream();
   if(settings.motion){
     const N = LOW ? 14 : 30;
@@ -214,7 +214,7 @@ function nukeData(){
     }, i * (1800 / N));
   }
   setTimeout(() => { $('#flash').classList.add('go'); sfx('nuke'); }, 2000);
-  setTimeout(() => { try{ Object.keys(localStorage).filter(k => k.startsWith('fdh-')).forEach(k => localStorage.removeItem(k)); }catch(e){} try{ location.reload(); }catch(e){} }, 2800);
+  setTimeout(() => { try{ Object.keys(localStorage).filter(k => k.startsWith('fdh-') && !['fdh-acct', 'fdh-sync'].includes(k)).forEach(k => localStorage.removeItem(k)); }catch(e){} try{ location.reload(); }catch(e){} }, 2800);
   setTimeout(() => { document.body.classList.remove('nuke'); $('#flash').classList.remove('go'); show('screen-menu'); }, 4200);   // only reached if the reload was blocked
 }
 $('#btn-reset').addEventListener('click', () => { sfx('open'); resetStep1(); });

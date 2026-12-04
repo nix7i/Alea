@@ -8,3 +8,5 @@ input[type=password]{font:600 1rem var(--font-body);min-height:48px;padding:0 14
 .auth-rules{margin:0;padding-left:1.1em;color:var(--muted);font-size:.8rem;line-height:1.5}
 #auth-err{color:#ff8a7a;font-size:.88rem;min-height:1.3em}.auth-show{display:flex;align-items:center;gap:8px;font-size:.85rem;color:var(--muted)}
 .tab .tl{text-overflow:ellipsis}
+.linkbtn{background:none;border:0;padding:4px 0;color:var(--muted);font:600 .76rem var(--font-body);text-decoration:underline;text-align:left;cursor:pointer;justify-self:start}.linkbtn:hover{color:#ff8a7a}
+.cloud-state{opacity:.8}

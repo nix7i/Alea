@@ -57,11 +57,12 @@ const DUMMY = bcrypt.hashSync('not-a-real-password', 10);       // compared agai
 const app = express();
 app.set('trust proxy', 1);                                      // Render sits behind a proxy; this makes req.ip the real visitor
 app.disable('x-powered-by');
+app.use('/api/save', express.json({limit:'400kb'}));            // saves are bigger than logins
 app.use(express.json({limit:'2kb'}));
 app.use((req, res, next) => {
   res.set({'X-Content-Type-Options':'nosniff', 'Referrer-Policy':'no-referrer', 'X-Frame-Options':'SAMEORIGIN'});
   const o = req.headers.origin;
-  if(o && ORIGINS.includes(o)){ res.set({'Access-Control-Allow-Origin':o, 'Vary':'Origin', 'Access-Control-Allow-Headers':'Content-Type, Authorization', 'Access-Control-Allow-Methods':'GET, POST, OPTIONS'}); }
+  if(o && ORIGINS.includes(o)){ res.set({'Access-Control-Allow-Origin':o, 'Vary':'Origin', 'Access-Control-Allow-Headers':'Content-Type, Authorization', 'Access-Control-Allow-Methods':'GET, POST, PUT, DELETE, OPTIONS'}); }
   if(req.method === 'OPTIONS') return res.sendStatus(204);
   next();
 });
@@ -103,6 +104,51 @@ app.get('/api/me', async (req, res) => {
     res.json({user:view(u)});
   }catch(err){ console.error('me', err); res.status(500).json({error:'Something went wrong on the server.'}); }
 });
+/* ---- cloud save: one save per account. Only these browser-storage keys are accepted, as text, up to ~350 KB in total ---- */
+const SAVE_KEYS = ['fdh-ach', 'fdh-life', 'fdh-profile', 'fdh-skins', 'fdh-stats', 'fdh-tasks', 'fdh-tut', 'fdh-tut-run'];
+async function authed(req, res, next){                           // proves who is calling and that the account still exists
+  try{
+    const m = /^Bearer (.+)$/.exec(req.headers.authorization || ''); if(!m) return res.status(401).json({error:'Not signed in.'});
+    let t; try{ t = jwt.verify(m[1], SECRET); }catch(e){ return res.status(401).json({error:'Please sign in again.'}); }
+    const r = await q('SELECT id, username, pass_hash, is_admin FROM users WHERE id = $1', [t.sub]); if(!r.rows[0]) return res.status(401).json({error:'That account no longer exists.'});
+    req.user = r.rows[0]; next();
+  }catch(err){ console.error('auth', err); res.status(500).json({error:'Something went wrong on the server.'}); }
+}
+const stamp = d => new Date(d).toISOString();
+app.get('/api/save', authed, async (req, res) => {
+  try{
+    const r = await q('SELECT data, updated_at FROM saves WHERE user_id = $1', [req.user.id]), row = r.rows[0];
+    res.json({save:row ? {data:JSON.parse(row.data), updated:stamp(row.updated_at)} : null});
+  }catch(err){ console.error('save get', err); res.status(500).json({error:'Something went wrong on the server.'}); }
+});
+app.put('/api/save', authed, async (req, res) => {
+  try{
+    if(limited('save:' + req.user.id, 60, 600e3)) return res.status(429).json({error:'Saving too fast. Try again in a moment.'});
+    const {data, base, force} = req.body || {};
+    if(!data || typeof data !== 'object' || Array.isArray(data)) return res.status(400).json({error:'Bad save.'});
+    let size = 0; const clean = {};
+    for(const k of Object.keys(data)){ if(!SAVE_KEYS.includes(k) || typeof data[k] !== 'string') return res.status(400).json({error:'Bad save.'}); size += data[k].length; clean[k] = data[k]; }
+    if(size > 350000) return res.status(413).json({error:'That save is too big.'});
+    const cur = (await q('SELECT updated_at FROM saves WHERE user_id = $1', [req.user.id])).rows[0];
+    // Another device saved since this one last looked? Then do not overwrite it unless the player explicitly chose to.
+    if(cur && !force && !(base && new Date(base).getTime() === new Date(cur.updated_at).getTime())) return res.status(409).json({error:'Your account has a newer save.', conflict:true});
+    const json = JSON.stringify(clean);
+    const w = cur ? await q('UPDATE saves SET data = $1, updated_at = now() WHERE user_id = $2 RETURNING updated_at', [json, req.user.id])
+                  : await q('INSERT INTO saves (user_id, data) VALUES ($1, $2) RETURNING updated_at', [req.user.id, json]);
+    res.json({updated:stamp(w.rows[0].updated_at)});
+  }catch(err){ console.error('save put', err); res.status(500).json({error:'Something went wrong on the server.'}); }
+});
+
+/* ---- delete account: needs the password again; removes the account and its save for good ---- */
+app.delete('/api/account', authed, async (req, res) => {
+  try{
+    if(limited('del:' + req.user.id, 5, 600e3)) return res.status(429).json({error:'Too many tries. Wait a few minutes.'});
+    if(req.user.is_admin) return res.status(403).json({error:'The owner account cannot be deleted here.'});
+    const {password} = req.body || {}; if(typeof password !== 'string' || !(await bcrypt.compare(password, req.user.pass_hash))) return res.status(401).json({error:'Wrong password.'});
+    await q('DELETE FROM saves WHERE user_id = $1', [req.user.id]); await q('DELETE FROM users WHERE id = $1', [req.user.id]);
+    res.json({ok:true});
+  }catch(err){ console.error('delete', err); res.status(500).json({error:'Something went wrong on the server.'}); }
+});
 app.use('/api', (req, res) => res.status(404).json({error:'Not found.'}));
 
 /* ---- the game files (only the folders the game needs; the server folder is never served) ---- */
@@ -115,6 +161,7 @@ async function start(){
   await q(`CREATE TABLE IF NOT EXISTS users (
     id SERIAL PRIMARY KEY, username TEXT NOT NULL, username_lc TEXT NOT NULL UNIQUE, pass_hash TEXT NOT NULL,
     is_admin BOOLEAN NOT NULL DEFAULT false, created_at TIMESTAMPTZ NOT NULL DEFAULT now(), last_login TIMESTAMPTZ)`);
+  await q(`CREATE TABLE IF NOT EXISTS saves (user_id INTEGER PRIMARY KEY, data TEXT NOT NULL, updated_at TIMESTAMPTZ NOT NULL DEFAULT now())`);
   if(ADMIN_USER && ADMIN_PASS){                                  // your owner account lives in the settings, so changing ADMIN_PASS there changes the password on the next start
     const hash = await bcrypt.hash(ADMIN_PASS, 11), lc = ADMIN_USER.toLowerCase(), r = await q('SELECT id FROM users WHERE username_lc = $1', [lc]);
     if(r.rows.length) await q('UPDATE users SET pass_hash = $1, is_admin = true, username = $2 WHERE id = $3', [hash, ADMIN_USER, r.rows[0].id]);
